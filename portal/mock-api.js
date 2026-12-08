@@ -5,7 +5,7 @@
 (function () {
   "use strict";
 
-  const STORAGE_KEY = "gg_student_portal_sandbox_v1";
+  const STORAGE_KEY = "gg_student_portal_sandbox_v2";
   const START_MS = Date.now();
 
   function pad2(n) { return String(n).padStart(2, "0"); }
@@ -81,10 +81,10 @@
         enclosureTamperEnabled: false
       },
       customers: [
-        { ctChannel: 0, meterNumber: "MTR-0001", customerName: "Juan Dela Cruz", ampsPerVolt: 30.0, thresholdA: 0.50, enabled: true },
-        { ctChannel: 1, meterNumber: "MTR-0002", customerName: "Maria Santos", ampsPerVolt: 30.0, thresholdA: 0.50, enabled: true },
-        { ctChannel: 2, meterNumber: "MTR-0003", customerName: "Pedro Reyes", ampsPerVolt: 30.0, thresholdA: 0.50, enabled: true },
-        { ctChannel: 3, meterNumber: "MTR-0004", customerName: "Ana Cruz", ampsPerVolt: 30.0, thresholdA: 0.50, enabled: true }
+        { ctChannel: 0, accountNumber: "1010940101", meterNumber: "MTR-0001", customerName: "Juan Dela Cruz", consumerType: "Residential", address: "Blk 1, Lot 4, Sunrise Subd., Brgy. Poblacion", ampsPerVolt: 30.0, thresholdA: 0.50, enabled: true },
+        { ctChannel: 1, accountNumber: "1010940102", meterNumber: "MTR-0002", customerName: "Maria Santos", consumerType: "Residential", address: "Blk 1, Lot 9, Sunrise Subd., Brgy. Poblacion", ampsPerVolt: 30.0, thresholdA: 0.50, enabled: true },
+        { ctChannel: 2, accountNumber: "1010940103", meterNumber: "MTR-0003", customerName: "Pedro Reyes", consumerType: "Low Voltage", address: "Blk 2, Lot 8, Sunrise Subd., Brgy. Poblacion", ampsPerVolt: 30.0, thresholdA: 0.50, enabled: true },
+        { ctChannel: 3, accountNumber: "1010940104", meterNumber: "MTR-0004", customerName: "Ana Cruz", consumerType: "Commercial", address: "Purok 3, National Hwy, Brgy. Poblacion", ampsPerVolt: 30.0, thresholdA: 0.50, enabled: true }
       ],
       profiles: {
         "MTR-0001": { pole: 2.40, meter: 2.38, online: true, lastSeenAgo: 1 },
@@ -96,8 +96,11 @@
         {
           timestamp: fmtTime(now - 180000),
           poleId: "POLE-01",
+          accountNumber: "1010940103",
           meterNumber: "MTR-0003",
           customerName: "Pedro Reyes",
+          consumerType: "Low Voltage",
+          address: "Blk 2, Lot 8, Sunrise Subd., Brgy. Poblacion",
           eventType: "THEFT",
           poleAmps: 5.60,
           meterAmps: 1.18,
@@ -107,8 +110,11 @@
         {
           timestamp: fmtTime(now - 95000),
           poleId: "POLE-01",
+          accountNumber: "1010940104",
           meterNumber: "MTR-0004",
           customerName: "Ana Cruz",
+          consumerType: "Commercial",
+          address: "Purok 3, National Hwy, Brgy. Poblacion",
           eventType: "OFFLINE_TAMPER",
           poleAmps: 2.81,
           meterAmps: 0.00,
@@ -141,11 +147,15 @@
   function nowStr() { return fmtTime(Date.now() + (ST.rtcOffsetMs || 0)); }
 
   function pushLog(eventType, meterNumber, customerName, poleAmps, meterAmps, diffAmps, details) {
+    const c = ST.customers.find(function (x) { return x.meterNumber === meterNumber; });
     ST.logs.push({
       timestamp: nowStr(),
       poleId: ST.cfg.poleId || "POLE-01",
+      accountNumber: c ? (c.accountNumber || "") : "",
       meterNumber: meterNumber || "SYSTEM",
       customerName: customerName || "Pole Unit",
+      consumerType: c ? (c.consumerType || "") : "",
+      address: c ? (c.address || "") : "",
       eventType: eventType,
       poleAmps: Number(poleAmps || 0),
       meterAmps: Number(meterAmps || 0),
@@ -206,8 +216,11 @@
 
     return {
       ctChannel: ch,
+      accountNumber: c.accountNumber || "",
       meterNumber: c.meterNumber,
       customerName: c.customerName,
+      consumerType: c.consumerType || "",
+      address: c.address || "",
       ampsPerVolt: scale,
       thresholdA: Number(c.thresholdA || 0.50),
       enabled: Boolean(c.enabled),
@@ -227,15 +240,15 @@
   }
 
   function buildCsvText() {
-    const lines = ["timestamp,poleId,meterNumber,customerName,eventType,poleAmps,meterAmps,diffAmps,details"];
+    const lines = ["timestamp,poleId,accountNumber,meterNumber,customerName,consumerType,address,eventType,poleAmps,meterAmps,diffAmps,details"];
     ST.logs.forEach(function (r) {
       const safe = function (v) {
         const s = String(v === undefined || v === null ? "" : v);
         return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
       };
       lines.push([
-        safe(r.timestamp), safe(r.poleId), safe(r.meterNumber), safe(r.customerName),
-        safe(r.eventType), Number(r.poleAmps || 0).toFixed(3),
+        safe(r.timestamp), safe(r.poleId), safe(r.accountNumber), safe(r.meterNumber), safe(r.customerName),
+        safe(r.consumerType), safe(r.address), safe(r.eventType), Number(r.poleAmps || 0).toFixed(3),
         Number(r.meterAmps || 0).toFixed(3), Number(r.diffAmps || 0).toFixed(3), safe(r.details)
       ].join(","));
     });
@@ -501,8 +514,11 @@
         const idx = ST.customers.findIndex(function (x) { return x.meterNumber === meter; });
         const rec = {
           ctChannel: ch,
+          accountNumber: String(body.accountNumber || "").trim().slice(0, 23),
           meterNumber: meter,
           customerName: name,
+          consumerType: String(body.consumerType || "").trim().slice(0, 23),
+          address: String(body.address || "").trim().slice(0, 63),
           ampsPerVolt: Number(body.ampsPerVolt || 30),
           thresholdA: Number(body.thresholdA || 0.50),
           enabled: body.enabled !== false

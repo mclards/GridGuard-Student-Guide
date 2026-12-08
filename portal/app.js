@@ -46,6 +46,14 @@ if(["OFFLINE","AUTH_FAIL","HOTLINE_CHANGE","LOG_CLEARED","FACTORY_RESET","METER_
 return"";
 }
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function custMetaHtml(c,showAddr){
+const parts=[];
+if(c.accountNumber)parts.push("Acct #"+esc(c.accountNumber));
+if(c.consumerType)parts.push(esc(c.consumerType));
+let out=parts.length?'<div class="cust-sub">'+parts.join(" &middot; ")+"</div>":"";
+if(showAddr&&c.address)out+='<div class="cust-addr">'+esc(c.address)+"</div>";
+return out;
+}
 
 function chipLabel(ch){
 const chip=Math.floor(ch/4),chipOk=(adsChipMask&(1<<chip))!==0,ctOn=(installedCtMask&(1<<ch))!==0;
@@ -163,7 +171,7 @@ if(list.length===0){tbody.innerHTML='<tr class="empty-row"><td colspan="9" class
 tbody.innerHTML=list.map(c=>{
 const ago=c.lastSeenAgoSec>=0?(c.lastSeenAgoSec+"s ago"):"Never";
 const poleTxt=!c.enabled?"0.00":(c.poleAdcValid?Number(c.poleAmps).toFixed(2):'<span class="muted" title="Current sensor board missing or line turned off">N/A</span>');
-return"<tr"+rowCls(c.state)+"><td>Line "+(Number(c.ctChannel)+1)+"</td><td><code>"+esc(c.meterNumber)+"</code></td><td>"+esc(c.customerName)+"</td>"+
+return"<tr"+rowCls(c.state)+"><td>Line "+(Number(c.ctChannel)+1)+"</td><td><code>"+esc(c.meterNumber)+"</code></td><td>"+esc(c.customerName)+custMetaHtml(c,true)+"</td>"+
 '<td class="num" data-label="Pole (A)">'+poleTxt+'</td><td class="num" data-label="House (A)">'+Number(c.meterAmps).toFixed(2)+"</td>"+
 '<td class="num" data-label="Missing (A)">'+Number(c.diffAmps).toFixed(2)+'</td><td class="num" data-label="Limit (A)">'+Number(c.thresholdA).toFixed(2)+"</td>"+
 "<td>"+stateTag(c.state)+'</td><td class="muted mono">'+ago+"</td></tr>";
@@ -179,7 +187,7 @@ const tbody=$("customersBody");
 if(cachedCustomers.length===0){tbody.innerHTML='<tr class="empty-row"><td colspan="6" class="muted center">No customers added yet.</td></tr>';return}
 tbody.innerHTML=cachedCustomers.map(c=>
 '<tr><td data-label="Line">Line '+(Number(c.ctChannel)+1)+"</td><td><code>"+esc(c.meterNumber)+"</code></td>"+
-"<td>"+esc(c.customerName)+(c.enabled?"":' <span class="tag tag-muted">PAUSED</span>')+"</td>"+
+"<td>"+esc(c.customerName)+(c.enabled?"":' <span class="tag tag-muted">PAUSED</span>')+custMetaHtml(c,true)+"</td>"+
 '<td class="num" data-label="Sensor (A)">'+Number(c.ampsPerVolt).toFixed(1)+'</td><td class="num" data-label="Limit (A)">'+Number(c.thresholdA).toFixed(2)+"</td>"+
 '<td class="act-col"><button class="btn btn-secondary btn-sm" type="button" data-cal-meter="'+esc(c.meterNumber)+'">Cal</button> <button class="btn btn-secondary btn-sm" type="button" data-edit="'+esc(c.meterNumber)+'">Edit</button> <button class="btn btn-danger btn-sm" type="button" data-del="'+esc(c.meterNumber)+'">Delete</button></td></tr>'
 ).join("");
@@ -229,9 +237,10 @@ document.querySelectorAll(".modal-backdrop:not(.hidden)").forEach(m=>closeModal(
 
 on("btnAddCust","click",()=>{
 $("customerForm").reset();$("custEnabled").checked=true;
+setVal("custAccount","");setVal("custAddress","");setVal("custType","");
 $("custFormTitle").textContent="Add Customer";
 openModal("custModal");
-setTimeout(()=>$("custMeter").focus(),40);
+setTimeout(()=>$("custAccount").focus(),40);
 });
 
 on("customersBody","click",async e=>{
@@ -243,6 +252,10 @@ setTimeout(()=>$("calKnownAmps").focus(),40);
 }else if(editId){
 const c=cachedCustomers.find(x=>x.meterNumber===editId);if(!c)return;
 setVal("custChannel",String(c.ctChannel));setVal("custMeter",c.meterNumber);setVal("custName",c.customerName);
+setVal("custAccount",c.accountNumber||"");setVal("custAddress",c.address||"");
+const ctSel=$("custType"),ctVal=c.consumerType||"";
+if(ctVal&&!Array.from(ctSel.options).some(o=>o.value===ctVal)){const opt=document.createElement("option");opt.value=ctVal;opt.textContent=ctVal;ctSel.appendChild(opt)}
+setVal("custType",ctVal);
 setVal("custCal",c.ampsPerVolt);setVal("custThresh",c.thresholdA);$("custEnabled").checked=Boolean(c.enabled);
 $("custFormTitle").textContent="Edit: "+c.meterNumber;
 openModal("custModal");
@@ -363,7 +376,7 @@ e.preventDefault();
 const meter=val("custMeter").trim(),isEdit=$("custFormTitle").textContent.indexOf("Edit:")===0;
 if(!await askConfirm(isEdit?"Save Customer Changes?":"Add Customer?",isEdit?("Are you sure you want to save changes for "+meter+"?"):("Are you sure you want to add customer "+meter+"?")))return;
 try{
-await postJson("/api/customers",{ctChannel:Number(val("custChannel")),meterNumber:meter,customerName:val("custName").trim(),ampsPerVolt:Number(val("custCal")),thresholdA:Number(val("custThresh")),enabled:$("custEnabled").checked});
+await postJson("/api/customers",{ctChannel:Number(val("custChannel")),accountNumber:val("custAccount").trim(),meterNumber:meter,customerName:val("custName").trim(),address:val("custAddress").trim(),consumerType:val("custType").trim(),ampsPerVolt:Number(val("custCal")),thresholdA:Number(val("custThresh")),enabled:$("custEnabled").checked});
 closeModal("custModal");showToast("Customer saved.",false);loadCustomers();refreshStatus();
 }catch(err){showToast(err.message,true)}
 });
@@ -609,7 +622,7 @@ const rows=await api("/api/logs"),tbody=$("logsBody");
 if(!rows||rows.length===0){tbody.innerHTML='<tr class="empty-row"><td colspan="8" class="muted center">No events recorded yet.</td></tr>';return}
 tbody.innerHTML=rows.map(r=>{
 const t=r.eventType==="CLEARED"?"OK":r.eventType;
-return"<tr"+rowCls(t)+'><td class="mono">'+esc(r.timestamp)+"</td><td>"+stateTag(t)+"</td><td><code>"+esc(r.meterNumber)+"</code></td><td>"+esc(r.customerName)+"</td>"+
+return"<tr"+rowCls(t)+'><td class="mono">'+esc(r.timestamp)+"</td><td>"+stateTag(t)+"</td><td><code>"+esc(r.meterNumber)+"</code></td><td>"+esc(r.customerName)+custMetaHtml(r,true)+"</td>"+
 '<td class="num" data-label="Pole (A)">'+Number(r.poleAmps).toFixed(2)+'</td><td class="num" data-label="House (A)">'+Number(r.meterAmps).toFixed(2)+"</td>"+
 '<td class="num" data-label="Missing (A)">'+Number(r.diffAmps).toFixed(2)+'</td><td class="muted wrap-cell">'+esc(r.details||"")+"</td></tr>";
 }).join("");
@@ -654,15 +667,16 @@ return new Blob(loc.concat(cd,[eocd]),{type:"application/vnd.openxmlformats-offi
 }
 
 function buildXlsxBlob(rows){
-const hdr=["Time","Pole No.","Meter Number","Customer Name","Event","Pole (A)","House (A)","Missing (A)","Details"],wids=[21,12,15,24,17,11,11,11,44];
+const hdr=["Time","Pole No.","Account #","Meter Number","Customer Name","Consumer Type","Address","Event","Pole (A)","House (A)","Missing (A)","Details"],wids=[21,12,16,15,24,16,34,17,11,11,11,42];
+const normRows=rows.map(r=>r.length>=12?r.slice(0,12):[r[0]||"",r[1]||"","",r[2]||"",r[3]||"","","",r[4]||"",r[5]||"",r[6]||"",r[7]||"",r[8]||""]);
 let sXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>';
 for(let i=0;i<wids.length;i++)sXml+='<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+wids[i]+'" customWidth="1"/>';
 sXml+="</cols><sheetData>";
-[hdr].concat(rows).forEach((row,ri)=>{
+[hdr].concat(normRows).forEach((row,ri)=>{
 const rn=ri+1;sXml+='<row r="'+rn+'">';
-for(let ci=0;ci<9;ci++){
+for(let ci=0;ci<12;ci++){
 const ref=String.fromCharCode(65+ci)+rn,raw=row[ci]!==undefined?String(row[ci]):"";
-if(ri>0&&ci>=5&&ci<=7&&raw!==""&&isFinite(Number(raw)))sXml+='<c r="'+ref+'" s="2"><v>'+Number(raw)+"</v></c>";
+if(ri>0&&ci>=8&&ci<=10&&raw!==""&&isFinite(Number(raw)))sXml+='<c r="'+ref+'" s="2"><v>'+Number(raw)+"</v></c>";
 else sXml+='<c r="'+ref+'" t="inlineStr" s="'+(ri===0?1:0)+'"><is><t>'+xmlEsc(raw)+"</t></is></c>";
 }
 sXml+="</row>";
@@ -764,8 +778,11 @@ window.addEventListener("resize",hideTip);
 ["#tab-dashboard .panel-head h2","Compares electricity leaving the pole against electricity reaching each house meter to spot illegal tapping."],
 ["#tab-customers .panel-head h2","List of houses monitored by this pole. Click Cal to calibrate, Edit to update details, or Delete to remove a house."],
 ["custChannel","Which pole current sensor wire (1 to 16) is clamped to this customer's power line."],
+["custType","Utility billing classification shown on the customer's billing notice (e.g. Residential, Low Voltage, Commercial)."],
+["custAccount","Customer's utility billing account number printed on their monthly electric bill (included in alerts and reports)."],
 ["custMeter","Unique meter number printed on the customer's electric meter."],
 ["custName","Customer's full name shown on the screen, text alerts, and reports."],
+["custAddress","Customer's block, lot, subdivision, or barangay address included in text alerts so linemen can locate the house immediately."],
 ["custCal","Current sensor size matching the clamp sensor installed on the line (use 30A, 50A, or 100A buttons)."],
 ["custThresh","How much missing electricity (in Amps) is allowed before flagging possible theft."],
 ["custEnabled","Turn off to temporarily stop checking and alerting for a disconnected or inactive customer."],

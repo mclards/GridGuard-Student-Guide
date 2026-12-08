@@ -584,7 +584,7 @@ body.on-home .container { display: none; }
 .sms-preview.is-alert { border-color: rgba(239, 68, 68, 0.65); background: rgba(127, 29, 29, 0.28); }
 .sms-preview.is-alert .sms-icon { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
 .sms-title { font-size: 0.73rem; font-weight: 700; color: #93c5fd; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.sms-body { font-size: 0.76rem; color: #e2e8f0; margin-top: 2px; font-family: var(--mono); line-height: 1.38; }
+.sms-body { font-size: 0.74rem; color: #e2e8f0; margin-top: 3px; font-family: var(--mono); line-height: 1.44; white-space: pre-line; }
 
 .sim-controls {
   background: var(--surface-alt);

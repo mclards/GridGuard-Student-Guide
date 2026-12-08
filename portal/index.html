@@ -116,9 +116,16 @@
 <div class="panel modal-card">
 <div class="panel-head"><h2 id="custFormTitle">Add Customer</h2><button type="button" class="modal-close" data-close-modal="custModal" aria-label="Close">&times;</button></div>
 <div class="panel-body"><form id="customerForm">
+<div class="form-grid-2">
 <label class="field"><span>Current Sensor Line</span><select id="custChannel" required><option value="0">Line 1 (Ready)</option></select></label>
+<label class="field"><span>Consumer Type</span><select id="custType"><option value="">-- Optional --</option><option value="Residential">Residential</option><option value="Low Voltage">Low Voltage</option><option value="Commercial">Commercial</option><option value="Industrial">Industrial</option><option value="Public Building">Public Building</option></select></label>
+</div>
+<div class="form-grid-2">
+<label class="field"><span>Account #</span><input type="text" id="custAccount" maxlength="23" placeholder="e.g. 1010940101"/></label>
 <label class="field"><span>Meter Number</span><input type="text" id="custMeter" placeholder="MTR-0001" pattern="[A-Za-z0-9_-]{1,23}" required/></label>
+</div>
 <label class="field"><span>Customer Name</span><input type="text" id="custName" maxlength="39" placeholder="Juan Dela Cruz" required/></label>
+<label class="field"><span>Service Address</span><input type="text" id="custAddress" maxlength="63" placeholder="Blk 1, Lot 4, Subdivision, Barangay"/></label>
 <div class="form-grid-2">
 <div class="field"><span>Current Sensor Rating (A)</span><input type="number" id="custCal" step="0.1" min="1" max="1000" value="30" required/><div class="preset-row"><button type="button" class="preset-btn" data-cal="30" title="30A Current Sensor">30A</button><button type="button" class="preset-btn" data-cal="50" title="50A Current Sensor">50A</button><button type="button" class="preset-btn" data-cal="100" title="100A Current Sensor">100A</button></div></div>
 <label class="field"><span>Alert Limit (A)</span><input type="number" id="custThresh" step="0.05" min="0.05" max="100" value="0.50" required/></label>

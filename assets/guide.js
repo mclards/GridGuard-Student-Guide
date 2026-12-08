@@ -363,7 +363,15 @@
       diffBox.className = "readout-box is-err";
       smsCard.className = "sms-preview is-alert";
       smsTitle.textContent = "4G LTE SMS SENT → Utility Hotline (+639171234567)";
-      smsBody.textContent = "[GRIDGUARD POLE-01] THEFT ALERT: MTR-0001 (Juan Dela Cruz) | Pole " + s.poleSees.toFixed(2) + "A vs House " + s.houseSees.toFixed(2) + "A | Missing " + s.missing.toFixed(2) + "A (Limit " + s.thresh.toFixed(2) + "A)";
+      smsBody.textContent =
+        "GRIDGUARD THEFT ALERT\n" +
+        "Pole: POLE-01 | Line: 1\n" +
+        "Account #: 1010940101\n" +
+        "Meter No.: MTR-0001\n" +
+        "Customer: Juan Dela Cruz\n" +
+        "Type: Residential\n" +
+        "Address: Blk 1, Lot 4, Sunrise Subd., Brgy. Poblacion\n" +
+        "Pole: " + s.poleSees.toFixed(2) + " A | House: " + s.houseSees.toFixed(2) + " A | Missing: " + s.missing.toFixed(2) + " A";
       explain.innerHTML = "<strong>Illegal Tap Confirmed (3/3 Checks):</strong> " + s.missing.toFixed(2) + " A (~" + stolenW + " W) bypassed the official kWh meter! Buzzer alarms, DS3231 logs timestamped proof, and 4G LTE texts the utility hotline (5-min cooldown).";
     } else if (confirmedAlert && s.instantFault === "TAMPER") {
       pill.textContent = "TAMPER ALERT";
@@ -373,7 +381,15 @@
       diffBox.className = "readout-box is-err";
       smsCard.className = "sms-preview is-alert";
       smsTitle.textContent = "4G LTE SMS SENT → Utility Hotline (+639171234567)";
-      smsBody.textContent = "[GRIDGUARD POLE-01] TAMPER ALERT: MTR-0001 silent while Pole carries " + s.poleSees.toFixed(2) + "A (>0.30A min load). Possible unplugged/jammed Slave box!";
+      smsBody.textContent =
+        "GRIDGUARD TAMPER ALERT\n" +
+        "Pole: POLE-01 | Line: 1\n" +
+        "Account #: 1010940101\n" +
+        "Meter No.: MTR-0001\n" +
+        "Customer: Juan Dela Cruz\n" +
+        "Type: Residential\n" +
+        "Address: Blk 1, Lot 4, Sunrise Subd., Brgy. Poblacion\n" +
+        "Status: Meter Offline | Pole Load: " + s.poleSees.toFixed(2) + " A";
       explain.innerHTML = "<strong>Tamper Alert Confirmed:</strong> Slave stopped replying while <strong>" + s.poleSees.toFixed(2) + " A</strong> still flows from the pole (&gt; 0.30 A minimum load). Unplugging or jamming the Slave box cannot hide theft!";
     } else if (confirming) {
       pill.textContent = "CONFIRMING (" + simConfirmChecks + "/3)...";
