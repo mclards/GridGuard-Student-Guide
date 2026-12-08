@@ -770,8 +770,8 @@
           <p class="sec-lead">Ordered from Purpose &amp; Consumer Impact to Policy &amp; Limits.</p>
         </div>
         <div class="qa-mode-bar">
-          <button id="btnModeList" type="button" class="btn btn-primary btn-sm">Study List</button>
-          <button id="btnModeQuiz" type="button" class="btn btn-outline btn-sm">Flashcards</button>
+          <button id="btnModeList" type="button" class="btn btn-primary btn-sm">List</button>
+          <button id="btnModeQuiz" type="button" class="btn btn-outline btn-sm">Cards</button>
           <button id="btnModeMcq" type="button" class="btn btn-emerald btn-sm">Quiz (6)</button>
           <button id="btnPrintSheet" type="button" class="btn btn-outline btn-sm">Print</button>
         </div>
@@ -780,14 +780,18 @@
       <div id="qaFilterBar" class="qa-controls">
         <div id="qaCats" class="qa-cats">
           <button type="button" class="chip active" data-cat="all">All (25)</button>
-          <button type="button" class="chip" data-cat="A">A. Purpose (5)</button>
-          <button type="button" class="chip" data-cat="B">B. Logic (6)</button>
-          <button type="button" class="chip" data-cat="C">C. Hardware (6)</button>
-          <button type="button" class="chip" data-cat="D">D. Security (4)</button>
-          <button type="button" class="chip" data-cat="E">E. Reliability (2)</button>
-          <button type="button" class="chip" data-cat="F">F. Policy (2)</button>
+          <button type="button" class="chip" data-cat="A">A. Purpose</button>
+          <button type="button" class="chip" data-cat="B">B. Logic</button>
+          <button type="button" class="chip" data-cat="C">C. Hardware</button>
+          <button type="button" class="chip" data-cat="D">D. Security</button>
+          <button type="button" class="chip" data-cat="E">E. Reliability</button>
+          <button type="button" class="chip" data-cat="F">F. Policy</button>
         </div>
         <input id="qaSearch" class="qa-search" type="search" placeholder="Search 25 questions (consumers, 4G)..." />
+        <div id="qaMobileBar" class="qa-mobile-bar">
+          <span id="qaCountLabel" class="mono">25 questions · 0 mastered</span>
+          <button id="btnQaExpandAll" type="button" class="qa-mini-btn">Expand All</button>
+        </div>
       </div>
 
       <div id="qaListView" class="qa-split">

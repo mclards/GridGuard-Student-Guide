@@ -1015,6 +1015,16 @@
   ];
 
   let activeTsIdx = 0;
+  let openTsIds = new Set([0]);
+  function buildTsDetailHtml(item) {
+    const hash = VIEWS.find(function (v) { return v.id === item.labView; }).hash;
+    return (
+      '<div class="ts-block"><strong>Likely Cause</strong>' + item.cause + "</div>" +
+      '<div class="ts-block" style="border-color:#a7f3d0;background:var(--green-soft);"><strong>Step-by-Step Fix</strong>' + item.fix + "</div>" +
+      '<a class="btn btn-primary btn-sm js-nav-link" href="#' + hash + '" data-view="' + item.labView + '" data-sub="' + (item.labSub || "") + '">' + item.labLabel + "</a>"
+    );
+  }
+
   function renderTsDetail(idx) {
     activeTsIdx = idx;
     const item = TROUBLESHOOT[idx] || TROUBLESHOOT[0];
@@ -1024,9 +1034,7 @@
     $("tsResult").innerHTML =
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span class="pill pill-warn">' + item.tag + ' Issue</span><span class="mono" style="font-size:.78rem;color:var(--text-soft);">Diagnostic #' + (idx + 1) + "</span></div>" +
       "<h3>" + item.symptom + "</h3>" +
-      '<div class="ts-block"><strong>Likely Cause</strong>' + item.cause + "</div>" +
-      '<div class="ts-block" style="border-color:#a7f3d0;background:var(--green-soft);"><strong>Step-by-Step Fix</strong>' + item.fix + "</div>" +
-      '<a class="btn btn-primary btn-sm js-nav-link" href="#' + (VIEWS.find(function (v) { return v.id === item.labView; }).hash) + '" data-view="' + item.labView + '" data-sub="' + (item.labSub || "") + '">' + item.labLabel + "</a>";
+      buildTsDetailHtml(item);
   }
 
   function renderTsList(query) {
@@ -1034,21 +1042,46 @@
     const wrap = $("tsList");
     wrap.innerHTML = "";
     let firstMatch = -1;
+    const matches = [];
     TROUBLESHOOT.forEach(function (item, idx) {
       if (q && (item.symptom + " " + item.cause + " " + item.fix + " " + item.tag).toLowerCase().indexOf(q) < 0) return;
       if (firstMatch < 0) firstMatch = idx;
+      matches.push({ item: item, idx: idx });
+    });
+    if (firstMatch >= 0 && !matches.some(function (m) { return openTsIds.has(m.idx); })) {
+      openTsIds = new Set([firstMatch]);
+    }
+    matches.forEach(function (m) {
+      const item = m.item;
+      const idx = m.idx;
+      const isOpen = openTsIds.has(idx);
+      const card = document.createElement("div");
+      card.className = "ts-item" + (isOpen ? " open" : "");
       const b = document.createElement("button");
       b.type = "button";
       b.className = "ts-btn" + (idx === activeTsIdx ? " active" : "");
       b.setAttribute("data-ts-idx", String(idx));
-      b.innerHTML = '<span>' + (idx + 1) + ". " + item.symptom + '</span><span class="pill pill-muted" style="font-size:.66rem;padding:2px 7px;">' + item.tag + "</span>";
+      b.setAttribute("aria-expanded", String(isOpen));
+      b.innerHTML =
+        "<span>" + (idx + 1) + ". " + item.symptom + "</span>" +
+        '<span class="ts-btn-meta"><span class="pill pill-muted" style="font-size:.66rem;padding:2px 7px;">' + item.tag + '</span><span class="ts-chev" aria-hidden="true">▾</span></span>';
+      const detail = document.createElement("div");
+      detail.className = "ts-inline-detail";
+      detail.innerHTML = buildTsDetailHtml(item);
       b.addEventListener("click", function () {
-        renderTsDetail(idx);
-        if (window.innerWidth <= 980 && $("tsResult")) {
-          $("tsResult").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        if (window.innerWidth <= 980) {
+          const nowOpen = !openTsIds.has(idx);
+          if (nowOpen) openTsIds.add(idx); else openTsIds.delete(idx);
+          card.classList.toggle("open", nowOpen);
+          b.setAttribute("aria-expanded", String(nowOpen));
+          activeTsIdx = idx;
+        } else {
+          renderTsDetail(idx);
         }
       });
-      wrap.appendChild(b);
+      card.appendChild(b);
+      card.appendChild(detail);
+      wrap.appendChild(card);
     });
     if (firstMatch < 0) {
       wrap.innerHTML = '<div style="padding:14px;color:var(--text-soft);font-size:.86rem;">No troubleshooting items match that filter.</div>';
@@ -1157,8 +1190,20 @@
   let qaCat = "all";
   let qaQuery = "";
   let selectedQaId = 1;
+  let openQaIds = new Set([1]);
   let fcIndex = 0;
   let fcDeck = QA_DATA.slice();
+
+  function updateQaMobileBar(list) {
+    const lbl = $("qaCountLabel");
+    const btn = $("btnQaExpandAll");
+    const mCount = list.filter(function (x) { return mastered.has(x.id); }).length;
+    if (lbl) lbl.textContent = list.length + (list.length === 1 ? " question" : " questions") + " · " + mCount + " mastered";
+    if (btn) {
+      const allOpen = list.length > 0 && list.every(function (x) { return openQaIds.has(x.id); });
+      btn.textContent = allOpen ? "Collapse All" : "Expand All";
+    }
+  }
 
   function getFilteredQa() {
     const q = qaQuery.trim().toLowerCase();
@@ -1215,6 +1260,7 @@
     const list = getFilteredQa();
     const idxWrap = $("qaIndex");
     if (!idxWrap) return;
+    updateQaMobileBar(list);
     if (list.length === 0) {
       idxWrap.innerHTML = '<div style="padding:18px;text-align:center;color:var(--text-soft);">No questions match that filter.</div>';
       renderQaReader([]);
@@ -1233,18 +1279,67 @@
       }
       const isM = mastered.has(item.id);
       const isAct = item.id === selectedQaId;
+      const isOpen = openQaIds.has(item.id);
+
+      const card = document.createElement("div");
+      card.className = "qa-item" + (isOpen ? " open" : "") + (isM ? " mastered" : "");
+
       const b = document.createElement("button");
       b.type = "button";
       b.className = "qa-pick" + (isAct ? " active" : "") + (isM ? " mastered" : "");
-      b.innerHTML = "<span>" + item.q + '</span>' + (isM ? '<span style="color:var(--green);flex-shrink:0;">✓</span>' : "");
+      b.setAttribute("aria-expanded", String(isOpen));
+      b.innerHTML =
+        '<span class="qa-q-txt">' + item.q + "</span>" +
+        '<span class="qa-pick-meta">' +
+        (isM ? '<span class="qa-chk" style="color:var(--green);font-weight:800;">✓</span>' : '<span class="qa-chk"></span>') +
+        '<span class="qa-chev" aria-hidden="true">▾</span></span>';
+
+      const inlineAns = document.createElement("div");
+      inlineAns.className = "qa-inline-ans";
+      inlineAns.innerHTML =
+        '<div class="qa-inline-body">' + item.a + "</div>" +
+        '<div class="qa-inline-foot">' +
+        '<button type="button" class="btn btn-sm js-qa-inline-master ' + (isM ? "btn-emerald" : "btn-outline") + '">' +
+        (isM ? "✓ Mastered" : "Mark Mastered ✓") +
+        "</button></div>";
+
       b.addEventListener("click", function () {
         selectedQaId = item.id;
-        renderQaList();
-        if (window.innerWidth <= 980 && $("qaReader")) {
-          $("qaReader").scrollIntoView({ behavior: "smooth", block: "start" });
+        if (window.innerWidth <= 980) {
+          const nowOpen = !openQaIds.has(item.id);
+          if (nowOpen) openQaIds.add(item.id); else openQaIds.delete(item.id);
+          card.classList.toggle("open", nowOpen);
+          b.setAttribute("aria-expanded", String(nowOpen));
+          updateQaMobileBar(list);
+          renderQaReader(list);
+        } else {
+          renderQaList();
         }
       });
-      idxWrap.appendChild(b);
+
+      const mBtn = inlineAns.querySelector(".js-qa-inline-master");
+      mBtn.addEventListener("click", function () {
+        if (mastered.has(item.id)) mastered.delete(item.id); else mastered.add(item.id);
+        const nowM = mastered.has(item.id);
+        saveMastery();
+        card.classList.toggle("mastered", nowM);
+        b.classList.toggle("mastered", nowM);
+        const chk = b.querySelector(".qa-chk");
+        if (chk) {
+          chk.textContent = nowM ? "✓" : "";
+          chk.style.color = nowM ? "var(--green)" : "";
+          chk.style.fontWeight = nowM ? "800" : "";
+        }
+        mBtn.className = "btn btn-sm js-qa-inline-master " + (nowM ? "btn-emerald" : "btn-outline");
+        mBtn.textContent = nowM ? "✓ Mastered" : "Mark Mastered ✓";
+        updateQaMobileBar(list);
+        renderQaReader(list);
+        renderFlashcard();
+      });
+
+      card.appendChild(b);
+      card.appendChild(inlineAns);
+      idxWrap.appendChild(card);
     });
     renderQaReader(list);
   }
@@ -1348,6 +1443,7 @@
       centerHorizontalItem($("qaCats"), b);
       fcIndex = 0;
       fcDeck = getFilteredQa();
+      openQaIds = fcDeck.length ? new Set([fcDeck[0].id]) : new Set();
       renderQaList();
       renderFlashcard();
     });
@@ -1357,8 +1453,16 @@
     qaQuery = e.target.value;
     fcIndex = 0;
     fcDeck = getFilteredQa();
+    openQaIds = fcDeck.length ? new Set([fcDeck[0].id]) : new Set();
     renderQaList();
     renderFlashcard();
+  });
+
+  $("btnQaExpandAll").addEventListener("click", function () {
+    const list = getFilteredQa();
+    const allOpen = list.length > 0 && list.every(function (x) { return openQaIds.has(x.id); });
+    openQaIds = allOpen ? new Set() : new Set(list.map(function (x) { return x.id; }));
+    renderQaList();
   });
 
   function setQaMode(mode) {
@@ -1366,6 +1470,7 @@
     $("qaQuizView").classList.toggle("hidden", mode !== "quiz");
     $("qaMcqView").classList.toggle("hidden", mode !== "mcq");
     $("qaFilterBar").classList.toggle("hidden", mode === "mcq");
+    if ($("qaMobileBar")) $("qaMobileBar").classList.toggle("hidden", mode !== "list");
     $("btnModeList").className = "btn btn-sm " + (mode === "list" ? "btn-primary" : "btn-outline");
     $("btnModeQuiz").className = "btn btn-sm " + (mode === "quiz" ? "btn-primary" : "btn-outline");
     $("btnModeMcq").className = "btn btn-sm " + (mode === "mcq" ? "btn-emerald" : "btn-outline");
@@ -1380,10 +1485,12 @@
     window.print();
   });
 
-  $("btnFcReveal").addEventListener("click", function () {
+  function toggleFcAnswer() {
     const hidden = $("fcAnswer").classList.toggle("hidden");
     $("btnFcReveal").textContent = hidden ? "Reveal Answer" : "Hide Answer";
-  });
+  }
+  $("btnFcReveal").addEventListener("click", toggleFcAnswer);
+  $("fcQuestion").addEventListener("click", toggleFcAnswer);
   $("btnFcMaster").addEventListener("click", function () {
     const item = fcDeck[fcIndex];
     if (!item) return;
