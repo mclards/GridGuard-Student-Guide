@@ -1264,9 +1264,9 @@ body.on-home .container { display: none; }
   }
   .sim-stage-title { display: none; }
   .sim-stage-tabs { display: inline-flex; }
-  .sim-stage[data-mobile-pane="circuit"] [data-spane]:not([data-spane="circuit"]),
-  .sim-stage[data-mobile-pane="chart"] [data-spane]:not([data-spane="chart"]),
-  .sim-stage[data-mobile-pane="sms"] [data-spane]:not([data-spane="sms"]) {
+  .sim-stage[data-mobile-pane="circuit"] > [data-spane]:not([data-spane="circuit"]),
+  .sim-stage[data-mobile-pane="chart"] > [data-spane]:not([data-spane="chart"]),
+  .sim-stage[data-mobile-pane="sms"] > [data-spane]:not([data-spane="sms"]) {
     display: none !important;
   }
   .sim-readouts { grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -1442,9 +1442,10 @@ body.on-home .container { display: none; }
   /* Module 1: Simulator Mobile (Compact Sticky Live Dock + Immediate Controls) */
   #sec-1 .sec-head { flex-wrap: nowrap; align-items: center; margin-bottom: 8px; padding-bottom: 8px; }
   #sec-1 .sec-lead { display: none; }
-  .sim-stage { top: 89px; padding: 9px 10px; gap: 7px; }
-  .sim-stage-top { gap: 6px; }
-  .sim-stage-top .pill { font-size: 0.66rem; padding: 3px 8px; }
+  .sim-stage { top: 96px; padding: 9px 10px; gap: 7px; }
+  .sim-stage-top { gap: 5px; flex-wrap: nowrap; }
+  .sim-stab { font-size: 0.7rem; padding: 4px 8px; }
+  .sim-stage-top .pill { font-size: 0.62rem; padding: 3px 7px; white-space: nowrap; }
   .sim-svg-wrap { padding: 3px; }
   .sim-svg-wrap svg { max-height: 118px; }
   .sim-readouts { grid-template-columns: repeat(4, 1fr); gap: 5px; }
