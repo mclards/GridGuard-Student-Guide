@@ -2,6 +2,10 @@
 
 **Designed, Developed, and Built by:** **Engr. Clards Montaño**
 
+> [!TIP]
+> **Interactive Student Guide & Live Offline Web Portal Preview:**
+> Open the interactive web app at **[https://mclards.github.io/GridGuard-Student-Guide/](https://mclards.github.io/GridGuard-Student-Guide/)** — try the live Electricity Pipe Theft Simulator, test the **actual GridGuard Offline Web Portal** right in your browser ([Standalone Portal](https://mclards.github.io/GridGuard-Student-Guide/portal/index.html)), inspect every module, and practice all 20 thesis defense Q&As in Flashcard Quiz mode!
+
 Welcome! This student guide explains **GridGuard** in simple, everyday language — how the system works, every situation it catches, what each device unit does, how to wire a safe demo, how to use the live phone dashboard, and how to answer likely thesis/capstone defense questions.
 
 ---
@@ -82,7 +86,7 @@ GridGuard uses **three modular units** so outdoor installation stays neat, weath
 | **ESP-32S Controller** | The small smart controller inside each Master and Slave box that watches readings, runs the offline website, and talks over radio. |
 | **SCT-013 Clip-On Current Clamp** | Snaps around the outside of a power wire (like a clothespin) to read Amps safely **without cutting the `220V` wire**. |
 | **ADS1115 Measurement Chip** | Reads the signal from up to 4 clip-on clamps with sharp, steady accuracy. |
-| **HC-12 433 MHz Radio** | Acts like a long-range wireless walkie-talkie between the pole and houses (no internet needed). |
+| **433 MHz Radio (`HC-12` / `LoRa SX1278`)** | Acts like a long-range wireless walkie-talkie between the pole and houses (no internet needed; auto-detected at boot). |
 | **4G LTE Cellular Modem** | Uses a regular prepaid SIM card so Master can text the electric company automatically. |
 | **Battery-Backed Real-Time Clock** | Uses a coin battery (`CR2032`) so alert logs keep the exact date and time even after a blackout. |
 | **Isolated 5V Power Supply** | Safely turns `220V AC` into `5V DC` to power the boxes continuously. |
@@ -246,10 +250,10 @@ Because **GridGuard works completely offline outdoors** and doesn't rely on an i
 
 ### C. Wireless Communication, Alerts & Security
 
-#### Q12. Why use 433 MHz wireless radio (`HC-12`) between the Pole and Houses instead of Wi-Fi, Bluetooth, or SIM cards in every Slave box?
+#### Q12. Why use 433 MHz wireless radio (`HC-12` or `LoRa SX1278`) between the Pole and Houses instead of Wi-Fi, Bluetooth, or SIM cards in every Slave box?
 - **Cannot be turned off by the homeowner:** Customers cannot stop monitoring by unplugging their home Wi-Fi router.
-- **Zero monthly cost per house:** Only the **Master box at the pole** needs one SIM card; all Slave boxes talk to Master for free over `433 MHz` radio.
-- **Stronger outdoor reach:** `433 MHz` reaches up to **~500 m** outdoors and passes through concrete walls and metal boxes far better than home Wi-Fi or Bluetooth.
+- **Zero monthly cost per house:** Only the **Master box at the pole** needs one SIM card; all Slave boxes talk to Master for free over `433 MHz` radio (supporting either `HC-12` or `LoRa SX1278`, auto-detected at boot).
+- **Stronger outdoor reach:** `433 MHz` reaches up to **~500 m** outdoors (`HC-12`) — or even longer/more noise-immune links with `LoRa SX1278` — and passes through concrete walls and metal boxes far better than home Wi-Fi or Bluetooth.
 
 #### Q13. Can a clever person hack, fake, or copy-and-replay the 433 MHz wireless signal from their house?
 **No — every radio check-in has two locks, plus a backup trap:**

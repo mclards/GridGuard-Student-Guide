@@ -1,0 +1,224 @@
+<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/><title>GridGuard | Pole Monitor</title><link rel="icon" type="image/png" href="./logo.png"/><link rel="apple-touch-icon" href="./logo.png"/><link rel="stylesheet" href="./app.css"/></head><body><div class="app-shell">
+<aside class="sidebar">
+<div class="rail-brand"><img class="brand-logo" src="./logo.png" alt="GridGuard" width="42" height="42"/><div><div class="rail-title">GRIDGUARD</div><div class="rail-sub">Pole Monitor</div></div><button class="btn-rail btn-rail-top js-logout" type="button">Sign Out</button></div>
+<nav class="rail-nav" role="tablist">
+<button class="nav-item active" data-tab="dashboard" data-title="Overview" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg><span class="nav-full">Overview</span><span class="nav-short">Overview</span></button>
+<button class="nav-item" data-tab="customers" data-title="Customer Meters" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="nav-full">Customer Meters</span><span class="nav-short">Meters</span></button>
+<button class="nav-item" data-tab="settings" data-title="Settings" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v3m0 16v3M4.22 4.22l2.12 2.12m11.32 11.32l2.12 2.12M1 12h3m16 0h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg><span class="nav-full">Settings</span><span class="nav-short">Settings</span></button>
+<button class="nav-item" data-tab="logs" data-title="Event Log" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg><span class="nav-full">Event Log</span><span class="nav-short">Logs</span></button>
+<button class="nav-item" data-tab="security" data-title="Access Security" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span class="nav-full">Access Security</span><span class="nav-short">Security</span></button>
+</nav>
+<div class="rail-diag">
+<div class="diag-heading">System Status</div>
+<div class="diag-row"><span class="diag-label">Pole No.:</span><span class="diag-val" id="hdrPoleId">POLE-01</span></div>
+<div class="diag-row"><span class="diag-label" id="lblGsm">CELLULAR</span><span id="pillGsm" class="sig-pill sig-warn"><span class="sig-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sig-txt">Starting...</span></span></div>
+<div class="diag-time" id="hdrTimestamp">--</div>
+<button id="btnLogout" class="btn-rail btn-rail-btm js-logout" type="button">Sign Out</button>
+</div>
+</aside>
+<div class="workspace">
+<header class="page-header"><h1 id="pageTitle">Overview</h1><div class="header-meta"><span id="pillAlarm" class="tag tag-ok">ALL NORMAL</span></div></header>
+<main class="main-content">
+<div id="globalToast" class="alert hidden"></div>
+<section id="tab-dashboard" class="tab-panel active">
+<div class="kpi-strip">
+<div class="kpi-cell"><div class="kpi-label">Meters Online</div><div class="kpi-value" id="statOnline">0 / 0</div></div>
+<div class="kpi-cell"><div class="kpi-label">Cellular Number</div><div class="kpi-value kpi-value-num is-muted" id="statSimNum">Not Set</div></div>
+<div class="kpi-cell"><div class="kpi-label">Active Alerts</div><div class="kpi-value" id="statAlerts">0</div></div>
+<div class="kpi-cell kpi-split"><div class="kpi-sub"><div class="kpi-label">RF Channel</div><div class="kpi-value" id="statRfCh">Ch --</div></div><div class="kpi-sub"><div class="kpi-label">Text Queue</div><div class="kpi-value" id="statSmsQ">0</div></div></div>
+</div>
+<div class="panel">
+<div class="panel-head"><h2>Live Customer Readings</h2></div>
+<div class="table-wrap"><table class="tbl-tele"><thead><tr><th>Line</th><th>Meter Number</th><th>Customer Name</th><th class="num">Pole (A)</th><th class="num">House (A)</th><th class="num">Missing (A)</th><th class="num">Limit (A)</th><th>Status</th><th>Updated</th></tr></thead><tbody id="telemetryBody"><tr class="empty-row"><td colspan="9" class="muted center">Waiting for live readings...</td></tr></tbody></table></div>
+</div>
+</section>
+<section id="tab-customers" class="tab-panel">
+<div class="panel">
+<div class="panel-head"><h2>Registered Customers</h2><div class="panel-tools"><span class="muted" id="custCapHint">0 / 16</span><button id="btnAddCust" class="btn btn-primary btn-sm" type="button">+ Add Customer</button></div></div>
+<div class="table-wrap"><table class="tbl-reg"><thead><tr><th>Line</th><th>Meter Number</th><th>Customer</th><th class="num">Sensor (A)</th><th class="num">Limit (A)</th><th class="act-col">Actions</th></tr></thead><tbody id="customersBody"></tbody></table></div>
+</div>
+</section>
+<section id="tab-settings" class="tab-panel">
+<form id="settingsForm">
+<div class="settings-section">
+<div class="settings-title"><span>Pole Current Sensor Inputs</span><div class="btn-row"><button id="btnRescanHw" class="btn btn-secondary btn-sm" type="button">Check Hardware</button><button id="btnSyncCts" class="btn btn-secondary btn-sm" type="button">Auto-Select</button></div></div>
+<div id="adcMatrix" class="adc-grid"></div>
+<button id="btnToggleAbsent" type="button" class="adc-toggle hidden"></button>
+<p class="hw-note">Click a line to toggle &middot; Green = ready &middot; Amber = no sensor.</p>
+<div class="form-grid-2">
+<label class="field"><span>Default Current Sensor (A)</span><input type="number" id="setDefCal" step="0.1" min="1" max="1000" required/></label>
+<label class="field"><span>Minimum Idle Reading (A)</span><input type="number" id="setNoise" step="0.01" min="0" required/></label>
+</div>
+</div>
+<div class="settings-section">
+<div class="settings-title"><span>Pole &amp; Alert Settings</span><button id="btnTestSms" class="btn btn-secondary btn-sm" type="button">Send Test Text</button></div>
+<div class="form-grid-2">
+<label class="field"><span>Pole No.</span><input type="text" id="setPoleId" maxlength="23" required/></label>
+<label class="field"><span>Alert Mobile Number</span><input type="text" id="setHotline" maxlength="19" placeholder="+639171234567" required/></label>
+</div>
+<div class="form-grid-2">
+<label class="field"><span>Cellular Number (Pole SIM)</span><input type="text" id="setSimNum" maxlength="19" placeholder="Auto from SIM or +639..."/></label>
+<label class="field"><span>Default Alert Limit (A)</span><input type="number" id="setThresh" step="0.05" min="0.05" required/></label>
+</div>
+</div>
+<div class="settings-section">
+<div class="settings-title"><span>RF &amp; System Clock</span><div class="btn-row"><button id="btnOpenAdvSet" class="btn btn-secondary btn-sm" type="button">Advanced Tuning</button><button id="btnSyncRtc" class="btn btn-secondary btn-sm" type="button">Sync Clock to Device</button></div></div>
+<div class="form-grid-2">
+<label class="field"><span>RF Channel</span><input type="number" id="setChannel" min="1" max="100" required/></label>
+</div>
+</div>
+<div class="form-actions"><button type="submit" class="btn btn-primary">Save Settings</button></div>
+</form>
+</section>
+<section id="tab-logs" class="tab-panel">
+<div class="panel">
+<div class="panel-head"><h2>Alert &amp; Activity History</h2><div class="btn-row log-actions"><button id="btnRefreshLogs" class="btn btn-secondary btn-sm" type="button">Refresh</button><a href="/api/logs/download" class="btn btn-secondary btn-sm">Export CSV</a><button id="btnExportXlsx" class="btn btn-secondary btn-sm" type="button">Export Excel</button><button id="btnClearLogs" class="btn btn-danger btn-sm" type="button">Clear Log</button></div></div>
+<div class="table-wrap"><table class="tbl-log"><thead><tr><th>Time</th><th>Event</th><th>Meter Number</th><th>Customer</th><th class="num">Pole (A)</th><th class="num">House (A)</th><th class="num">Missing (A)</th><th>Details</th></tr></thead><tbody id="logsBody"><tr class="empty-row"><td colspan="8" class="muted center">No events recorded yet.</td></tr></tbody></table></div>
+</div>
+</section>
+<section id="tab-security" class="tab-panel">
+<div id="secDefaultWarn" class="warn-strip hidden">Default login or Wi-Fi password is still in use. Change both passwords below before installing on a pole.</div>
+<form id="securityForm" autocomplete="off">
+<div class="settings-section">
+<div class="settings-title"><span>Local Wi-Fi</span><div class="btn-row"><button id="btnOpenWifiPass" class="btn btn-secondary btn-sm" type="button">Change Password</button><button id="btnApExtend" class="btn btn-secondary btn-sm hidden" type="button">Extend Timer</button><button id="btnApOff" class="btn btn-danger btn-sm" type="button">Turn Wi-Fi Off</button></div></div>
+<div class="form-grid-2">
+<label class="field"><span>Wi-Fi Mode</span><select id="secApMode"><option value="always">Always On (Testing / Bench)</option><option value="window">Auto-Off Timer (Field Use)</option></select></label>
+<label class="field"><span>Wi-Fi Network Name</span><input type="text" id="secApSsid" minlength="3" maxlength="32" required/></label>
+</div>
+<div id="secApWinWrap" class="hidden">
+<label class="field"><span>Auto-Off Timer (min)</span><input type="number" id="secApWin" min="5" max="120"/></label>
+</div>
+<label class="checkbox-field"><input type="checkbox" id="secApHidden"/><span>Hide Wi-Fi network name</span></label>
+</div>
+<div class="settings-section">
+<div class="settings-title"><span>Protection &amp; Remote Access</span><button id="btnOpenAdminPass" class="btn btn-secondary btn-sm" type="button">Edit Login</button></div>
+<div class="sec-checks">
+<label class="checkbox-field"><input type="checkbox" id="secSmsAlerts"/><span>Send text alerts for security &amp; tamper events</span></label>
+<label class="checkbox-field"><input type="checkbox" id="secResetLock"/><span>Disable physical password-reset button on pole unit</span></label>
+<label class="checkbox-field"><input type="checkbox" id="secBoxSw"/><span>Enable pole box door-open tamper alarm</span></label>
+<label class="checkbox-field"><input type="checkbox" id="secSmsWake"/><span>Allow remote Wi-Fi on/off by text message</span></label>
+</div>
+<div id="secWakeWrap" class="form-grid-2 hidden">
+<label class="field"><span>Remote Text PIN (4-12 digits)</span><input type="text" id="secWakePin" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12"/></label>
+<div class="field"><span>How to Text Wi-Fi Commands</span><div class="code-box" id="secSmsHint">Text <code>AP ON 123456</code> or <code>AP OFF 123456</code> from the alert number</div></div>
+</div>
+</div>
+<div class="form-actions sec-save-bar">
+<label class="sec-auth-field"><span>Confirmation</span><input type="text" id="secConfirmText" autocomplete="off" placeholder="Type CONFIRM to save"/></label>
+<button type="submit" class="btn btn-primary">Save Security Settings</button>
+</div>
+</form>
+</section>
+</main>
+</div>
+</div>
+<div id="custModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="custFormTitle">
+<div class="panel modal-card">
+<div class="panel-head"><h2 id="custFormTitle">Add Customer</h2><button type="button" class="modal-close" data-close-modal="custModal" aria-label="Close">&times;</button></div>
+<div class="panel-body"><form id="customerForm">
+<label class="field"><span>Current Sensor Line</span><select id="custChannel" required><option value="0">Line 1 (Ready)</option></select></label>
+<label class="field"><span>Meter Number</span><input type="text" id="custMeter" placeholder="MTR-0001" pattern="[A-Za-z0-9_-]{1,23}" required/></label>
+<label class="field"><span>Customer Name</span><input type="text" id="custName" maxlength="39" placeholder="Juan Dela Cruz" required/></label>
+<div class="form-grid-2">
+<div class="field"><span>Current Sensor Rating (A)</span><input type="number" id="custCal" step="0.1" min="1" max="1000" value="30" required/><div class="preset-row"><button type="button" class="preset-btn" data-cal="30" title="30A Current Sensor">30A</button><button type="button" class="preset-btn" data-cal="50" title="50A Current Sensor">50A</button><button type="button" class="preset-btn" data-cal="100" title="100A Current Sensor">100A</button></div></div>
+<label class="field"><span>Alert Limit (A)</span><input type="number" id="custThresh" step="0.05" min="0.05" max="100" value="0.50" required/></label>
+</div>
+<label class="checkbox-field"><input type="checkbox" id="custEnabled" checked/><span>Monitor this meter and send theft alerts</span></label>
+<div class="modal-actions"><button type="button" class="btn btn-secondary btn-sm" data-close-modal="custModal">Cancel</button><button type="submit" class="btn btn-primary btn-sm">Save Customer</button></div>
+</form></div>
+</div>
+</div>
+<div id="calModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="calModalTitle">
+<div class="panel modal-card">
+<div class="panel-head"><h2 id="calModalTitle">Calibrate Current Sensors</h2><button type="button" class="modal-close" data-close-modal="calModal" aria-label="Close">&times;</button></div>
+<div class="panel-body">
+<label class="field"><span>Customer to Calibrate</span><select id="calMeter"></select></label>
+<div class="cal-live" id="calLiveBox">
+<div class="cal-stat"><span>Pole</span><strong id="calLivePole">0.00 A</strong><small id="calLiveScale">30.0 A/V</small></div>
+<div class="cal-stat"><span>House</span><strong id="calLiveMeter">0.00 A</strong><small id="calLiveOnline">--</small></div>
+<div class="cal-stat"><span>Missing</span><strong id="calLiveDiff">0.00 A</strong><small id="calLiveVrms">0.0000 V</small></div>
+</div>
+<div class="field"><span>Actual Load from Clamp Meter (A)</span><div class="input-act"><input type="number" id="calKnownAmps" step="0.01" min="0.1" max="1000" placeholder="e.g. 4.85"/><button type="button" id="btnCalUsePole" class="btn btn-secondary btn-sm">Use Pole Reading</button></div></div>
+<div class="cal-btn-grid">
+<button type="button" id="btnCalPole" class="btn btn-secondary btn-sm">Calibrate Pole</button>
+<button type="button" id="btnCalMeter" class="btn btn-secondary btn-sm">Calibrate House (RF)</button>
+<button type="button" id="btnCalBoth" class="btn btn-primary btn-sm cal-btn-wide">Calibrate Both to Clamp Meter</button>
+</div>
+<div class="cal-divider"><span>Or Set Sensor Size Directly (A/V)</span></div>
+<div class="field"><span>Scale (A/V)</span><div class="input-act"><input type="number" id="calExactScale" step="0.1" min="1" max="1000" value="30"/><button type="button" class="btn btn-secondary btn-sm cal-preset-btn" data-cal="30">30A</button><button type="button" class="btn btn-secondary btn-sm cal-preset-btn" data-cal="50">50A</button><button type="button" class="btn btn-secondary btn-sm cal-preset-btn" data-cal="100">100A</button></div></div>
+<div class="cal-btn-grid">
+<button type="button" id="btnSetPoleCal" class="btn btn-secondary btn-sm">Set Pole Scale</button>
+<button type="button" id="btnSetMeterCal" class="btn btn-secondary btn-sm">Send to House (RF)</button>
+</div>
+<div id="calStatus" class="cal-status hidden"></div>
+</div>
+</div>
+</div>
+<div id="wifiPassModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wifiPassTitle">
+<div class="panel modal-card">
+<div class="panel-head"><h2 id="wifiPassTitle">Change Wi-Fi Password</h2><button type="button" class="modal-close" data-close-modal="wifiPassModal" aria-label="Close">&times;</button></div>
+<div class="panel-body"><form id="wifiPassForm" autocomplete="off">
+<label class="field"><span>Current Wi-Fi Password</span><input type="password" id="wpCurAp" maxlength="32" autocomplete="new-password" required/></label>
+<label class="field"><span>New Wi-Fi Password</span><input type="password" id="wpNewAp" minlength="8" maxlength="32" autocomplete="new-password" placeholder="8 to 32 characters" required/></label>
+<label class="field"><span>Confirm New Wi-Fi Password</span><input type="password" id="wpCfmAp" minlength="8" maxlength="32" autocomplete="new-password" placeholder="Re-enter new Wi-Fi password" required/></label>
+<div id="wpStatus" class="cal-status hidden"></div>
+<div class="modal-actions"><button type="button" class="btn btn-secondary btn-sm" data-close-modal="wifiPassModal">Cancel</button><button type="submit" class="btn btn-primary btn-sm">Update Wi-Fi Password</button></div>
+</form></div>
+</div>
+</div>
+<div id="adminPassModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="adminPassTitle">
+<div class="panel modal-card">
+<div class="panel-head"><h2 id="adminPassTitle">Edit Login</h2><button type="button" class="modal-close" data-close-modal="adminPassModal" aria-label="Close">&times;</button></div>
+<div class="panel-body"><form id="adminPassForm" autocomplete="off">
+<label class="field"><span>Username</span><input type="text" id="apNewUser" maxlength="23" autocomplete="off" placeholder="admin"/></label>
+<label class="field"><span>Current Login Password</span><input type="password" id="apCurAdm" maxlength="32" autocomplete="new-password" required/></label>
+<label class="field"><span>New Login Password</span><input type="password" id="apNewAdm" minlength="8" maxlength="32" autocomplete="new-password" placeholder="Leave blank to keep"/></label>
+<label class="field"><span>Confirm New Login Password</span><input type="password" id="apCfmAdm" minlength="8" maxlength="32" autocomplete="new-password" placeholder="Re-enter new login password"/></label>
+<div id="apStatus" class="cal-status hidden"></div>
+<div class="modal-actions"><button type="button" class="btn btn-secondary btn-sm" data-close-modal="adminPassModal">Cancel</button><button type="submit" class="btn btn-primary btn-sm">Save Login</button></div>
+</form></div>
+</div>
+</div>
+<div id="advSettingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="advSettingsTitle">
+<div class="panel modal-card">
+<div class="panel-head"><h2 id="advSettingsTitle">Advanced RF &amp; Alert Tuning</h2><button type="button" class="modal-close" data-close-modal="advSettingsModal" aria-label="Close">&times;</button></div>
+<div class="panel-body"><form id="advSettingsForm">
+<div class="form-grid-2">
+<label class="field"><span>Wait Between Texts (sec)</span><input type="number" id="setCooldown" min="10" required/></label>
+<label class="field"><span>Confirm Checks Before Alert</span><input type="number" id="setDur" min="1" max="60" required/></label>
+</div>
+<div class="form-grid-2">
+<label class="field"><span>Tamper Load Minimum (A)</span><input type="number" id="setMinLoad" step="0.05" min="0" required/></label>
+<label class="field"><span>Check Interval (ms)</span><input type="number" id="setPollInt" min="300" max="30000" step="100" required/></label>
+</div>
+<div class="form-grid-2">
+<label class="field"><span>Reply Wait Time (ms)</span><input type="number" id="setPollTo" min="150" max="2000" step="50" required/></label>
+<label class="field"><span>Retry Attempts</span><input type="number" id="setPollRet" min="0" max="5" required/></label>
+</div>
+<label class="field"><span>RF Shared Key (HMAC-SHA256)</span><input type="password" id="setRfKey" minlength="8" maxlength="32" autocomplete="new-password" placeholder="Leave blank to keep current key"/></label>
+<div id="advSetStatus" class="cal-status hidden"></div>
+<div class="modal-actions"><button type="button" class="btn btn-secondary btn-sm" data-close-modal="advSettingsModal">Cancel</button><button type="submit" class="btn btn-primary btn-sm">Save Tuning</button></div>
+</form></div>
+</div>
+</div>
+<div id="clearLogsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clearLogsTitle">
+<div class="panel modal-card">
+<div class="panel-head"><h2 id="clearLogsTitle">Clear Event History</h2><button type="button" class="modal-close" data-close-modal="clearLogsModal" aria-label="Close">&times;</button></div>
+<div class="panel-body"><form id="clearLogsForm" autocomplete="off">
+<p class="hw-note">This permanently removes all saved alert and activity records on the pole receiver.</p>
+<label class="field"><span>Current Login Password</span><input type="password" id="clearLogPass" autocomplete="new-password" placeholder="Enter login password to confirm" required/></label>
+<div id="clearLogStatus" class="cal-status hidden"></div>
+<div class="modal-actions"><button type="button" class="btn btn-secondary btn-sm" data-close-modal="clearLogsModal">Cancel</button><button type="submit" class="btn btn-danger btn-sm">Clear Log</button></div>
+</form></div>
+</div>
+</div>
+<div id="confirmModal" class="modal-backdrop modal-top hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+<div class="panel modal-card">
+<div class="panel-head"><h2 id="confirmTitle">Confirm</h2><button type="button" class="modal-close" data-close-modal="confirmModal" aria-label="Close">&times;</button></div>
+<div class="panel-body">
+<p id="confirmMsg" class="hw-note"></p>
+<div class="modal-actions"><button type="button" class="btn btn-secondary btn-sm" data-close-modal="confirmModal">Cancel</button><button type="button" id="btnConfirmYes" class="btn btn-primary btn-sm">Yes</button></div>
+</div>
+</div>
+</div>
+<script src="./mock-api.js"></script><script src="./app.js"></script></body></html>

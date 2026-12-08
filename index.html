@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GridGuard — Interactive Student Guide &amp; Live Web Portal</title>
+  <meta name="description" content="Interactive student learning guide, theft detection simulator, live offline Web Portal preview, and 20-question thesis defense trainer for GridGuard." />
+  <link rel="icon" type="image/png" href="images/branding/gridguard_logo.png" />
+  <link rel="apple-touch-icon" href="images/branding/gridguard_logo.png" />
+  <link rel="stylesheet" href="assets/guide.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <img src="images/branding/gridguard_logo.png" alt="GridGuard Logo" width="34" height="34" />
+        <div>
+          <div class="brand-name">GRIDGUARD</div>
+          <div class="brand-sub">Interactive Student Guide</div>
+        </div>
+      </a>
+      <nav class="topnav" aria-label="Guide sections">
+        <a href="#sec-1">1. Simulator</a>
+        <a href="#sec-2">2. Overview</a>
+        <a href="#sec-3">3. Scenarios</a>
+        <a href="#sec-4">4. Units &amp; Parts</a>
+        <a href="#sec-5">5. Wiring &amp; Demo</a>
+        <a href="#sec-6" class="nav-cta">6. Live Portal</a>
+        <a href="#sec-7">7. Fixes</a>
+        <a href="#sec-8">8. Defense Q&amp;A</a>
+      </nav>
+    </div>
+    <div class="progress-track"><div id="scrollProgress" class="progress-fill"></div></div>
+  </header>
+
+  <section id="top" class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-badge">Interactive Capstone &amp; Thesis Learning App</div>
+        <h1>GridGuard — Electricity Anti-Theft &amp; Auto-Report System</h1>
+        <p class="hero-lead">
+          Understand every concept in plain everyday language: test illegal jumper taps live in an interactive circuit simulator, inspect every hardware unit, try the <strong>actual GridGuard Offline Web Portal</strong> right in your browser, and rehearse all 20 panelist defense questions.
+        </p>
+        <div class="hero-author">Designed, Developed, and Built by <strong>Engr. Clards Montaño</strong></div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#sec-1">⚡ Try Theft Simulator</a>
+          <a class="btn btn-emerald" href="#sec-6">📱 Launch Live Web Portal</a>
+          <a class="btn btn-ghost" href="#sec-8">🎓 Practice 20 Defense Q&amp;As</a>
+        </div>
+      </div>
+      <div class="hero-card">
+        <div class="hero-card-head">
+          <span class="hero-card-title">System At-a-Glance</span>
+          <span class="pill pill-ok">100% Offline Ready</span>
+        </div>
+        <div class="hero-stats">
+          <div class="hero-stat"><strong>4 → 16</strong><span>Houses per street pole</span></div>
+          <div class="hero-stat"><strong>433 MHz</strong><span>HC-12 / LoRa wireless link</span></div>
+          <div class="hero-stat"><strong>4G LTE</strong><span>Automatic SMS alerts</span></div>
+          <div class="hero-stat"><strong>~10 sec</strong><span>Surge-proof confirm timer</span></div>
+        </div>
+        <div class="hero-meter-bar">
+          <div class="hero-meter-row">
+            <span>Defense Readiness Progress</span>
+            <strong id="heroMasteryText" class="mono">0 / 20 Mastered</strong>
+          </div>
+          <div class="bar-bg"><div id="heroMasteryBar" class="bar-fg" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <!-- SECTION 1 -->
+    <section id="sec-1" class="guide-section">
+      <div class="sec-head">
+        <div>
+          <span class="sec-num">Section 1 · Interactive Concept Lab</span>
+          <h2>What Is GridGuard? (The "Water Pipe" Simulator)</h2>
+          <p class="sec-lead">
+            Electricity theft ("jumper" / illegal tapping) happens when someone taps power <strong>before</strong> their official electric meter. Think of electricity like <strong>water flowing through a pipe</strong>: compare what leaves the street pole against what actually reaches the house meter.
+          </p>
+        </div>
+        <span id="simStatusPill" class="pill pill-ok">NORMAL</span>
+      </div>
+
+      <div class="sim-grid">
+        <div class="sim-stage">
+          <div class="sim-stage-top">
+            <strong style="font-size:.9rem;">Live Pole-to-House Current Flow</strong>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span id="simBuzzerBadge" class="pill pill-muted">🔇 Buzzer Quiet</span>
+              <span id="simSurgeBadge" class="pill pill-warn hidden">⚡ Fridge Surge Active</span>
+            </div>
+          </div>
+
+          <div class="sim-svg-wrap">
+            <svg viewBox="0 0 680 230" role="img" aria-label="Interactive current flow diagram from Street Pole to House">
+              <defs>
+                <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+                </marker>
+                <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444" />
+                </marker>
+              </defs>
+
+              <!-- Main wire from Pole to Tap Junction -->
+              <line id="svgWirePole" x1="110" y1="88" x2="250" y2="88" stroke="#38bdf8" stroke-width="6" class="flow-line" />
+              <!-- Illegal Tap wire downward -->
+              <path id="svgWireTap" d="M 250 88 L 250 176 L 315 176" fill="none" stroke="#ef4444" stroke-width="4" class="flow-stopped" />
+              <!-- Wire from Tap Junction to kWh Meter to Slave CT to Breaker to House -->
+              <line id="svgWireMeter" x1="250" y1="88" x2="465" y2="88" stroke="#38bdf8" stroke-width="5" class="flow-line" />
+              <line id="svgWireHouse" x1="465" y1="88" x2="565" y2="88" stroke="#10b981" stroke-width="5" class="flow-line" />
+
+              <!-- Wireless arc from Slave to Pole -->
+              <path id="svgRfArc" d="M 412 48 Q 250 4 82 48" fill="none" stroke="#a78bfa" stroke-width="2" stroke-dasharray="5 5" />
+              <text id="svgRfLabel" x="248" y="20" text-anchor="middle" fill="#c4b5fd" font-size="11" font-weight="700">433 MHz Radio Reply: OK</text>
+
+              <!-- Street Pole / Master CT -->
+              <rect x="16" y="50" width="108" height="76" rx="10" fill="#1e3a8a" stroke="#60a5fa" stroke-width="2" />
+              <text x="70" y="73" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">STREET POLE</text>
+              <text x="70" y="89" text-anchor="middle" fill="#93c5fd" font-size="10">Master CT</text>
+              <text id="svgPoleTxt" x="70" y="112" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="800" font-family="monospace">4.08 A</text>
+
+              <!-- Tap Junction dot -->
+              <circle cx="250" cy="88" r="6" fill="#f8fafc" stroke="#ef4444" stroke-width="2.5" />
+              <rect id="svgTapBox" x="315" y="150" width="142" height="54" rx="9" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+              <text x="386" y="170" text-anchor="middle" fill="#fca5a5" font-size="10.5" font-weight="700">ILLEGAL TAP (JUMPER)</text>
+              <text id="svgTapTxt" x="386" y="191" text-anchor="middle" fill="#f87171" font-size="13" font-weight="800" font-family="monospace">0.00 A</text>
+
+              <!-- Official kWh Meter -->
+              <rect x="282" y="56" width="84" height="64" rx="8" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5" />
+              <text x="324" y="82" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="700">kWh METER</text>
+              <text x="324" y="100" text-anchor="middle" fill="#94a3b8" font-size="9.5">Billing Point</text>
+
+              <!-- Slave Box (Strictly BEFORE breaker!) -->
+              <rect id="svgSlaveBox" x="384" y="48" width="102" height="80" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="2" />
+              <text x="435" y="69" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="700">SLAVE BOX</text>
+              <text x="435" y="83" text-anchor="middle" fill="#6ee7b7" font-size="9">Before Breaker</text>
+              <text id="svgSlaveTxt" x="435" y="106" text-anchor="middle" fill="#34d399" font-size="14" font-weight="800" font-family="monospace">4.05 A</text>
+              <text id="svgSlaveState" x="435" y="121" text-anchor="middle" fill="#a7f3d0" font-size="8.5">ONLINE</text>
+
+              <!-- House Breaker -->
+              <rect id="svgBreakerBox" x="502" y="66" width="46" height="44" rx="6" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5" />
+              <text x="525" y="85" text-anchor="middle" fill="#fde68a" font-size="9" font-weight="700">BRKR</text>
+              <text id="svgBreakerTxt" x="525" y="100" text-anchor="middle" fill="#34d399" font-size="9.5" font-weight="800">ON</text>
+
+              <!-- House Load -->
+              <rect x="564" y="50" width="100" height="76" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="1.5" />
+              <text x="614" y="76" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">HOUSE LOAD</text>
+              <text x="614" y="93" text-anchor="middle" fill="#94a3b8" font-size="9.5">Appliances</text>
+              <text id="svgHouseTxt" x="614" y="113" text-anchor="middle" fill="#e2e8f0" font-size="13" font-weight="800" font-family="monospace">4.05 A</text>
+            </svg>
+          </div>
+
+          <div class="sim-readouts">
+            <div class="readout-box"><div class="lbl">Pole Sees</div><div id="roPole" class="val">4.08 A</div></div>
+            <div class="readout-box"><div class="lbl">House Sees</div><div id="roHouse" class="val">4.05 A</div></div>
+            <div id="roDiffBox" class="readout-box is-ok"><div class="lbl">Missing</div><div id="roDiff" class="val">0.03 A</div></div>
+            <div class="readout-box"><div class="lbl">Confirm (~10s)</div><div id="roConfirm" class="val">0 / 3</div></div>
+          </div>
+
+          <div id="simSmsCard" class="sms-preview">
+            <div class="sms-icon">📲</div>
+            <div>
+              <div class="sms-title">
+                <span id="simSmsTitle">4G LTE Alert Monitor — Standby (No SMS Sent)</span>
+                <span id="simCooldownTag" class="mono">Cooldown: 5m</span>
+              </div>
+              <div id="simSmsBody" class="sms-body">Normal readings within 0.50 A limit. No alert needed.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sim-controls">
+          <div class="slider-group">
+            <label for="slHouse"><span>House Appliances Load</span><span id="lblHouseVal" class="mono">4.05 A</span></label>
+            <input id="slHouse" type="range" min="0" max="12" step="0.05" value="4.05" />
+            <div class="chip-row">
+              <button type="button" class="chip" data-house="0">Idle 0A</button>
+              <button type="button" class="chip" data-house="1.18">Fan 1.18A</button>
+              <button type="button" class="chip" data-house="4.05">Cooker 4.05A</button>
+              <button type="button" class="chip" data-house="6.80">Aircon 6.80A</button>
+            </div>
+          </div>
+
+          <div class="slider-group danger-slider">
+            <label for="slTap"><span>Illegal Jumper Tap (Before Meter)</span><span id="lblTapVal" class="mono" style="color:var(--red);">0.00 A</span></label>
+            <input id="slTap" type="range" min="0" max="10" step="0.05" value="0" />
+            <div class="chip-row">
+              <button type="button" class="chip" data-tap="0">No Tap (0A)</button>
+              <button type="button" class="chip chip-danger" data-tap="0.80">Small Tap (0.8A)</button>
+              <button type="button" class="chip chip-danger" data-tap="4.42">Guide Example (4.42A)</button>
+            </div>
+          </div>
+
+          <div class="slider-group">
+            <label for="slThresh"><span>Safe Allowance / Alert Limit</span><span id="lblThreshVal" class="mono">0.50 A</span></label>
+            <input id="slThresh" type="range" min="0.20" max="2.00" step="0.05" value="0.50" />
+          </div>
+
+          <div class="toggle-list">
+            <label class="toggle-item">
+              <span>Homeowner flips House Breaker OFF</span>
+              <input id="chkBreakerOff" type="checkbox" />
+            </label>
+            <label class="toggle-item">
+              <span>Unplug, cut, or jam Slave Box</span>
+              <input id="chkSlaveCut" type="checkbox" />
+            </label>
+            <label class="toggle-item">
+              <span>Real Power Outage / Blackout (Utility cut)</span>
+              <input id="chkOutage" type="checkbox" />
+            </label>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnSimSurge" type="button" class="btn btn-outline btn-sm">⚡ Simulate Fridge Surge (+7A)</button>
+            <button id="btnPushToPortal" type="button" class="btn btn-primary btn-sm">Send Readings to Live Portal ↓</button>
+          </div>
+
+          <div id="simExplain" class="sim-explain">
+            <strong>Why it's NORMAL:</strong> Pole sends 4.08 A and the house meter receives 4.05 A. The tiny 0.03 A difference is well under the 0.50 A allowance.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section id="sec-2" class="guide-section">
+      <div class="sec-head">
+        <div>
+          <span class="sec-num">Section 2 · Interactive Architecture</span>
+          <h2>System Overview — Click Any Unit to Inspect</h2>
+          <p class="sec-lead">
+            <strong>No outdoor Wi-Fi or home internet is needed.</strong> Click any block below to see how data travels from the street pole to customer houses, 4G SMS alerts, and a technician's phone.
+          </p>
+        </div>
+      </div>
+
+      <div class="topo-grid">
+        <div class="topo-canvas">
+          <svg viewBox="0 0 640 270" role="img" aria-label="Interactive clickable GridGuard architecture diagram">
+            <!-- Connection paths -->
+            <line x1="138" y1="68" x2="218" y2="96" stroke="#38bdf8" stroke-width="2.5" />
+            <line x1="138" y1="184" x2="218" y2="132" stroke="#10b981" stroke-width="2.5" stroke-dasharray="5 4" />
+            <line x1="378" y1="90" x2="470" y2="54" stroke="#f59e0b" stroke-width="2.5" />
+            <line x1="378" y1="118" x2="470" y2="134" stroke="#a78bfa" stroke-width="3" stroke-dasharray="6 4" />
+            <line x1="378" y1="146" x2="470" y2="214" stroke="#38bdf8" stroke-width="2.5" />
+
+            <!-- Nodes -->
+            <g class="topo-node" data-node="pole">
+              <rect x="14" y="34" width="128" height="68" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="2" />
+              <text x="78" y="61" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">Street Electric Pole</text>
+              <text x="78" y="80" text-anchor="middle" fill="#93c5fd" font-size="10">Clip-On Pole Sensors</text>
+            </g>
+
+            <g class="topo-node" data-node="expansion">
+              <rect x="14" y="152" width="128" height="68" rx="10" fill="#064e3b" stroke="#34d399" stroke-width="2" />
+              <text x="78" y="179" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">Expansion Add-Ons</text>
+              <text x="78" y="198" text-anchor="middle" fill="#6ee7b7" font-size="10">0–3x (4→16 Houses)</text>
+            </g>
+
+            <g class="topo-node selected" data-node="master">
+              <rect x="218" y="66" width="160" height="102" rx="12" fill="#1d4ed8" stroke="#93c5fd" stroke-width="2.5" />
+              <text x="298" y="96" text-anchor="middle" fill="#fff" font-size="13" font-weight="800">MASTER BOX</text>
+              <text x="298" y="114" text-anchor="middle" fill="#dbeafe" font-size="10.5">"The Pole Brain"</text>
+              <text x="298" y="138" text-anchor="middle" fill="#bfdbfe" font-size="9.5">ESP-32S · Buzzer · RTC</text>
+              <text x="298" y="153" text-anchor="middle" fill="#bfdbfe" font-size="9.5">4G LTE · 433 MHz · Wi-Fi</text>
+            </g>
+
+            <g class="topo-node" data-node="sms">
+              <rect x="470" y="20" width="154" height="66" rx="10" fill="#7c2d12" stroke="#fbbf24" stroke-width="2" />
+              <text x="547" y="48" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">4G LTE SMS Alert</text>
+              <text x="547" y="67" text-anchor="middle" fill="#fde68a" font-size="10">Electric Utility Hotline</text>
+            </g>
+
+            <g class="topo-node" data-node="slave">
+              <rect x="470" y="102" width="154" height="68" rx="10" fill="#312e81" stroke="#a78bfa" stroke-width="2" />
+              <text x="547" y="129" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">Slave Boxes (1–16)</text>
+              <text x="547" y="148" text-anchor="middle" fill="#ddd6fe" font-size="10">433 MHz Radio · Meter Side</text>
+            </g>
+
+            <g class="topo-node" data-node="phone">
+              <rect x="470" y="186" width="154" height="66" rx="10" fill="#0f3d56" stroke="#38bdf8" stroke-width="2" />
+              <text x="547" y="213" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700">Phone / Laptop</text>
+              <text x="547" y="232" text-anchor="middle" fill="#bae6fd" font-size="10">Offline Wi-Fi Portal</text>
+            </g>
+          </svg>
+        </div>
+
+        <div id="topoInspector" class="inspector-card"></div>
+      </div>
+
+      <!-- Interactive 433 MHz Roll-Call & Anti-Replay Lab -->
+      <div class="rf-lab">
+        <div class="rf-lab-head">
+          <div>
+            <strong style="font-size:.96rem;">📡 433 MHz Roll-Call &amp; Anti-Hack Visualizer</strong>
+            <div style="font-size:.8rem;color:#94a3b8;">Watch how Master prevents radio collisions and blocks fake/replayed packets.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnRfRollcall" type="button" class="btn btn-primary btn-sm">▶ Run Roll Call (1→4)</button>
+            <button id="btnRfReplay" type="button" class="btn btn-danger btn-sm">🕵️ Simulate Replay Attack</button>
+          </div>
+        </div>
+        <div class="rf-nodes">
+          <div id="rfMaster" class="rf-node-box"><strong>MASTER</strong><div style="color:#93c5fd;font-size:.73rem;">Roll-Call Host</div></div>
+          <div id="rfS1" class="rf-node-box"><strong>MTR-0001</strong><div style="color:#94a3b8;font-size:.73rem;">House 1</div></div>
+          <div id="rfS2" class="rf-node-box"><strong>MTR-0002</strong><div style="color:#94a3b8;font-size:.73rem;">House 2</div></div>
+          <div id="rfS3" class="rf-node-box"><strong>MTR-0003</strong><div style="color:#94a3b8;font-size:.73rem;">House 3</div></div>
+          <div id="rfS4" class="rf-node-box"><strong>MTR-0004</strong><div style="color:#94a3b8;font-size:.73rem;">House 4</div></div>
+        </div>
+        <div id="rfLog" class="rf-log">Click <strong>Run Roll Call</strong> to see one-by-one polling, or <strong>Simulate Replay Attack</strong> to test the security lock.</div>
+      </div>
+
+      <figure class="diagram-figure" data-zoom="images/diagrams/system_topology.png" data-caption="Official GridGuard System Topology Diagram">
+        <img src="images/diagrams/system_topology.png" alt="GridGuard System Topology Diagram" loading="lazy" />
+        <figcaption><span>Official System Topology Diagram</span><span>Click image to zoom 🔍</span></figcaption>
+      </figure>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section id="sec-3" class="guide-section">
+      <div class="sec-head">
+        <div>
+          <span class="sec-num">Section 3 · Detection Logic</span>
+          <h2>All 5 Situations GridGuard Detects</h2>
+          <p class="sec-lead">
+            GridGuard distinguishes normal electricity usage, illegal jumper wires, unplugged/tampered Slave boxes, real power outages, and pole cabinet tampering — with zero false-alarm SMS spam.
+          </p>
+        </div>
+      </div>
+
+      <div class="scenario-grid">
+        <article class="scenario-card sc-ok">
+          <span class="pill pill-ok">1. NORMAL</span>
+          <h3>Normal Usage</h3>
+          <div class="sc-metrics"><span>Pole: 4.08 A</span><span>House: 4.05 A</span></div>
+          <p>Readings match safely — the 0.03 A difference is well under the 0.50 A allowance. Green status, quiet buzzer.</p>
+          <div class="sc-btns">
+            <button type="button" class="btn btn-outline btn-sm js-load-sim" data-sim="normal">Load in Lab ↑</button>
+            <button type="button" class="btn btn-primary btn-sm js-load-portal" data-portal="normal">Run in Portal ↓</button>
+          </div>
+        </article>
+
+        <article class="scenario-card sc-err">
+          <span class="pill pill-err">2. THEFT ALERT</span>
+          <h3>Illegal Tap ("Jumper")</h3>
+          <div class="sc-metrics"><span>Pole: 5.60 A</span><span>House: 1.18 A</span></div>
+          <p>4.42 A is missing before the meter! After ~10 seconds confirmation, buzzer alarms, event saves, and 4G SMS sends.</p>
+          <div class="sc-btns">
+            <button type="button" class="btn btn-outline btn-sm js-load-sim" data-sim="theft">Load in Lab ↑</button>
+            <button type="button" class="btn btn-danger btn-sm js-load-portal" data-portal="theft">Run in Portal ↓</button>
+          </div>
+        </article>
+
+        <article class="scenario-card sc-err">
+          <span class="pill pill-err">3. TAMPER ALERT</span>
+          <h3>Unplugged / Tampered Box</h3>
+          <div class="sc-metrics"><span>Pole: 2.81 A</span><span>House: Silent</span></div>
+          <p>Shutting off, unplugging, or jamming the Slave box while current (&gt; 0.30 A) flows triggers immediate Tamper Alert + SMS.</p>
+          <div class="sc-btns">
+            <button type="button" class="btn btn-outline btn-sm js-load-sim" data-sim="tamper">Load in Lab ↑</button>
+            <button type="button" class="btn btn-danger btn-sm js-load-portal" data-portal="tamper">Run in Portal ↓</button>
+          </div>
+        </article>
+
+        <article class="scenario-card sc-muted">
+          <span class="pill pill-muted">4. OFFLINE</span>
+          <h3>Real Power Outage</h3>
+          <div class="sc-metrics"><span>Pole: 0.00 A</span><span>House: Off</span></div>
+          <p>During a blackout or utility disconnect, Pole sees 0.00 A so Master marks the house Offline with <strong>zero false alarms</strong>.</p>
+          <div class="sc-btns">
+            <button type="button" class="btn btn-outline btn-sm js-load-sim" data-sim="offline">Load in Lab ↑</button>
+            <button type="button" class="btn btn-outline btn-sm js-load-portal" data-portal="offline">Run in Portal ↓</button>
+          </div>
+        </article>
+
+        <article class="scenario-card sc-warn">
+          <span class="pill pill-warn">5. SECURITY ALERT</span>
+          <h3>Pole Box Door Opened</h3>
+          <div class="sc-metrics"><span>Door Switch: OPEN</span><span>Armed: YES</span></div>
+          <p>Optional enclosure lid switch logs the exact date/time and sends a 4G SMS security alert if someone opens the pole cabinet.</p>
+          <div class="sc-btns">
+            <button type="button" class="btn btn-primary btn-sm js-load-portal" data-portal="boxTamper">Trigger in Portal ↓</button>
+          </div>
+        </article>
+      </div>
+
+      <figure class="diagram-figure" data-zoom="images/diagrams/detection_scenarios.png" data-caption="GridGuard All Detection Scenarios Summary">
+        <img src="images/diagrams/detection_scenarios.png" alt="GridGuard Detection Scenarios Diagram" loading="lazy" />
+        <figcaption><span>Official Detection Scenarios Reference Chart</span><span>Click image to zoom 🔍</span></figcaption>
+      </figure>
+    </section>
+
+    <!-- SECTION 4 -->
+    <section id="sec-4" class="guide-section">
+      <div class="sec-head">
+        <div>
+          <span class="sec-num">Section 4 · Hardware Units &amp; Physics</span>
+          <h2>The 3 System Units, Expansion Stack &amp; Main Modules</h2>
+          <p class="sec-lead">
+            GridGuard uses three modular units so outdoor installation stays neat, weatherproof, and scalable from 4 up to 16 houses without rewriting code.
+          </p>
+        </div>
+      </div>
+
+      <div class="unit-tabs" role="tablist">
+        <button type="button" class="unit-tab active" data-unit="master">Master Unit ("The Pole Brain")</button>
+        <button type="button" class="unit-tab" data-unit="slave">Slave Unit ("The Meter Watchdog")</button>
+        <button type="button" class="unit-tab" data-unit="expansion">Expansion Add-On ("4-House Stack")</button>
+      </div>
+
+      <div class="unit-panel">
+        <div id="unitDetails"></div>
+        <div class="stack-visual">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <strong style="font-size:.86rem;">Interactive Pole Capacity Stacker</strong>
+              <span id="stackCapBadge" class="pill pill-ok">4 Houses</span>
+            </div>
+            <div class="chip-row" style="margin-bottom:10px;">
+              <button type="button" class="chip active js-stack" data-exp="0">Master Only (4)</button>
+              <button type="button" class="chip js-stack" data-exp="1">+1 Add-On (8)</button>
+              <button type="button" class="chip js-stack" data-exp="2">+2 Add-Ons (12)</button>
+              <button type="button" class="chip js-stack" data-exp="3">+3 Add-Ons (16)</button>
+            </div>
+          </div>
+          <div id="stackLayers" class="stack-layers"></div>
+        </div>
+      </div>
+
+      <h3 style="margin:0 0 10px;font-size:1.06rem;">What Each Main Module Does <span style="font-weight:400;font-size:.84rem;color:var(--text-soft);">(Click any card to see why it was chosen)</span></h3>
+      <div id="modulesGrid" class="modules-grid"></div>
+
+      <!-- Mini Interactive CT Clamp Lab -->
+      <div class="ct-lab">
+        <div>
+          <span class="pill pill-blue" style="margin-bottom:8px;">Interactive Sensor Physics</span>
+          <h3 style="margin:0 0 8px;font-size:1.05rem;">Why Clamp ONLY the Red Live Wire?</h3>
+          <p id="ctLabExplain" style="margin:0 0 12px;font-size:.86rem;color:#cbd5e1;">
+            A clip-on SCT-013 sensor reads the magnetic field around a wire without cutting 220V insulation. Clamping only the Red Live wire reads the full <strong>4.00 A</strong>!
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnCtSingle" type="button" class="btn btn-emerald btn-sm">✅ Red Live Wire Only</button>
+            <button id="btnCtBoth" type="button" class="btn btn-danger btn-sm">❌ Both Live + Neutral</button>
+          </div>
+        </div>
+        <div style="background:#020617;border:1px solid #1e293b;border-radius:10px;padding:12px;">
+          <svg id="ctSvg" viewBox="0 0 380 156" role="img" aria-label="CT Clamp single wire vs both wires cancellation diagram">
+            <rect x="148" y="22" width="84" height="106" rx="16" fill="none" stroke="#94a3b8" stroke-width="6" />
+            <text x="190" y="14" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="700">SCT-013 CT CLAMP (K → L)</text>
+            <!-- Red Live Wire -->
+            <line x1="14" y1="60" x2="366" y2="60" stroke="#ef4444" stroke-width="6" class="flow-line" />
+            <text x="14" y="49" fill="#fca5a5" font-size="10" font-weight="700">LIVE (+4.00 A →)</text>
+            <!-- Blue Neutral Wire (moves inside or outside clamp) -->
+            <line id="ctNeutralWire" x1="14" y1="138" x2="366" y2="138" stroke="#3b82f6" stroke-width="6" class="flow-line" />
+            <text id="ctNeutralTxt" x="14" y="152" fill="#93c5fd" font-size="9.5" font-weight="700">NEUTRAL (← -4.00 A · OUTSIDE)</text>
+            <!-- Reading readout -->
+            <rect x="252" y="22" width="114" height="30" rx="7" fill="#132038" stroke="#38bdf8" stroke-width="1.5" />
+            <text id="ctReadoutTxt" x="309" y="41" text-anchor="middle" fill="#34d399" font-size="12.5" font-weight="800" font-family="monospace">Reads: 4.00 A</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5 -->
+    <section id="sec-5" class="guide-section">
+      <div class="sec-head">
+        <div>
+          <span class="sec-num">Section 5 · Bench &amp; Field Procedure</span>
+          <h2>Safe Field Setup &amp; Live Demo Guide</h2>
+          <p class="sec-lead">
+            Follow these 5 essential safety rules before energizing a test bench, then use the 4-scenario live demo script for presentations and panelist evaluations.
+          </p>
+        </div>
+        <span id="safetyBadge" class="pill pill-warn">0 / 5 Safety Checks</span>
+      </div>
+
+      <div class="setup-grid">
+        <div>
+          <h3 style="margin:0 0 10px;font-size:1rem;">5 Essential Safety &amp; Placement Rules</h3>
+          <div id="safetyChecklist" class="checklist">
+            <label class="check-item"><input type="checkbox" /><span><strong>1. Switch OFF 220V AC first:</strong> Turn off both the main breaker and the enclosure power switch before touching wires, plugs, or clamps.</span></label>
+            <label class="check-item"><input type="checkbox" /><span><strong>2. Never connect laptop USB while 220V AC is ON:</strong> Unplug 220V before USB checks, and unplug USB before powering 220V on.</span></label>
+            <label class="check-item"><input type="checkbox" /><span><strong>3. Clamp ONLY ONE wire — strictly BEFORE any house breaker:</strong> Snap around the RED Live wire with <code>K → L</code> pointing toward the house. Keep the sealed Slave box locked before the customer's main breaker.</span></label>
+            <label class="check-item"><input type="checkbox" /><span><strong>4. Match Meter IDs &amp; Radio Channels:</strong> Verify each Slave ID (<code>MTR-0001..0004</code>) and Channel (<code>1</code>) match the Master portal.</span></label>
+            <label class="check-item"><input type="checkbox" /><span><strong>5. Plug 100A CT jacks in BEFORE clamping live wires:</strong> For <code>100A/50mA</code> clamps, always insert the 3.5 mm plug into the box first before clamping.</span></label>
+          </div>
+        </div>
+
+        <div class="demo-box">
+          <h3 style="margin:0 0 10px;font-size:1rem;">Live Test-Bench Demo Script (4 Scenarios)</h3>
+          <div class="demo-tabs">
+            <button type="button" class="demo-tab active" data-demo="normal">1. NORMAL</button>
+            <button type="button" class="demo-tab" data-demo="theft">2. THEFT ALERT</button>
+            <button type="button" class="demo-tab" data-demo="tamper">3. TAMPER ALERT</button>
+            <button type="button" class="demo-tab" data-demo="offline">4. OFFLINE</button>
+          </div>
+          <div id="demoScriptBody"></div>
+        </div>
+      </div>
+
+      <figure class="diagram-figure" data-zoom="images/diagrams/field_wiring_diagram.png" data-caption="GridGuard Safe Wiring Diagram for Test Bench and Field Setup">
+        <img src="images/diagrams/field_wiring_diagram.png" alt="GridGuard Safe Field Wiring Diagram" loading="lazy" />
+        <figcaption><span>Official Safe Field &amp; Test-Bench Wiring Diagram</span><span>Click image to zoom 🔍</span></figcaption>
+      </figure>
+    </section>
+
+    <!-- SECTION 6: LIVE EMBEDDED WEB PORTAL -->
+    <section id="sec-6" class="guide-section">
+      <div class="sec-head">
+        <div>
+          <span class="sec-num">Section 6 · Live Interactive Sandbox</span>
+          <h2>Actual GridGuard Offline Web Portal Preview</h2>
+          <p class="sec-lead">
+            This is the <strong>real GridGuard Web Portal UI</strong> running live right in your browser (simulated locally with zero server needed). Trigger theft or tamper events below, add customers, calibrate sensors, run <strong>Check Hardware</strong>, export real Excel/CSV reports, or test the real Login screen!
+          </p>
+        </div>
+        <span class="pill pill-ok">Live Interactive UI</span>
+      </div>
+
+      <div class="portal-conn-strip">
+        <div class="conn-tile"><span>Pole Wi-Fi Name</span><strong>GridGuard-Pole01</strong></div>
+        <div class="conn-tile"><span>Wi-Fi Password</span><strong>gridguard123</strong></div>
+        <div class="conn-tile"><span>Portal Web Address</span><strong>http://mngt-gridguard.com</strong></div>
+        <div class="conn-tile"><span>Default Login</span><strong>admin / admin1234</strong></div>
+      </div>
+
+      <div class="portal-toolbar">
+        <div class="portal-toolbar-row">
+          <div class="toolbar-group">
+            <span class="toolbar-label">Inject Scenario:</span>
+            <button type="button" class="tbtn active js-portal-sc" data-sc="default">Default Mix</button>
+            <button type="button" class="tbtn tbtn-green js-portal-sc" data-sc="normal">✅ All Normal</button>
+            <button type="button" class="tbtn tbtn-red js-portal-sc" data-sc="theft">⚡ Illegal Tap</button>
+            <button type="button" class="tbtn tbtn-red js-portal-sc" data-sc="tamper">🔌 Unplug Slave</button>
+            <button type="button" class="tbtn js-portal-sc" data-sc="offline">🌑 Outage</button>
+            <button type="button" class="tbtn tbtn-red js-portal-sc" data-sc="boxTamper">🚪 Door Opened</button>
+          </div>
+          <div class="toolbar-group">
+            <button id="btnPortalExp" type="button" class="tbtn">🧩 Boards: 1/4 (4 Lines)</button>
+            <button id="btnPortalRf" type="button" class="tbtn">📡 RF: HC-12</button>
+          </div>
+        </div>
+        <div class="portal-toolbar-row">
+          <div class="toolbar-group">
+            <span class="toolbar-label">Portal View:</span>
+            <button id="btnPortalDash" type="button" class="tbtn active">📊 Dashboard</button>
+            <button id="btnPortalLogin" type="button" class="tbtn">🔐 Test Login Screen</button>
+            <button id="btnPortalPhone" type="button" class="tbtn">📱 Phone Preview</button>
+            <button id="btnPortalReset" type="button" class="tbtn">↺ Reset Demo</button>
+          </div>
+          <div class="toolbar-group">
+            <a class="tbtn" href="portal/index.html" target="_blank" rel="noopener">↗ Open Fullscreen Tab</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="portal-tour-bar">
+        <div class="tour-pills">
+          <button type="button" class="tour-pill active js-tour" data-tab="dashboard">1. Overview</button>
+          <button type="button" class="tour-pill js-tour" data-tab="customers">2. Customer Meters</button>
+          <button type="button" class="tour-pill js-tour" data-tab="settings">3. Settings</button>
+          <button type="button" class="tour-pill js-tour" data-tab="logs">4. Event Log</button>
+          <button type="button" class="tour-pill js-tour" data-tab="security">5. Access Security</button>
+        </div>
+        <div id="portalTourTip"><strong>Try this:</strong> Watch live Pole vs House Amps update every 2 seconds, then click <em>⚡ Illegal Tap</em> above!</div>
+      </div>
+
+      <div id="portalShell" class="portal-frame-shell">
+        <iframe id="portalFrame" class="portal-iframe" src="portal/index.html" title="GridGuard Live Offline Web Portal Preview"></iframe>
+      </div>
+
+      <details class="screenshots-details">
+        <summary>View Static Portal Screenshots Reference Gallery (6 Screens)</summary>
+        <div class="shot-grid">
+          <figure class="shot-card" data-zoom="images/web_portal/web_login.png" data-caption="Login Screen (admin / admin1234)"><img src="images/web_portal/web_login.png" alt="Login Screen" loading="lazy" /><figcaption>1. Login Screen</figcaption></figure>
+          <figure class="shot-card" data-zoom="images/web_portal/web_dashboard.png" data-caption="Overview Tab — Live Readings &amp; Alerts"><img src="images/web_portal/web_dashboard.png" alt="Overview Dashboard" loading="lazy" /><figcaption>2. Overview Dashboard</figcaption></figure>
+          <figure class="shot-card" data-zoom="images/web_portal/web_customers.png" data-caption="Customer Meters Tab — Assign &amp; Calibrate"><img src="images/web_portal/web_customers.png" alt="Customer Meters" loading="lazy" /><figcaption>3. Customer Meters</figcaption></figure>
+          <figure class="shot-card" data-zoom="images/web_portal/web_settings.png" data-caption="Settings Tab — Hardware Check, Alert Number &amp; Clock"><img src="images/web_portal/web_settings.png" alt="Settings Tab" loading="lazy" /><figcaption>4. Settings &amp; Hardware Check</figcaption></figure>
+          <figure class="shot-card" data-zoom="images/web_portal/web_logs.png" data-caption="Event Log Tab — Proof History &amp; Excel/CSV Export"><img src="images/web_portal/web_logs.png" alt="Event Log" loading="lazy" /><figcaption>5. Event Log &amp; Export</figcaption></figure>
+          <figure class="shot-card" data-zoom="images/web_portal/web_security.png" data-caption="Access Security Tab — Wi-Fi Auto-Sleep &amp; Remote SMS Wake"><img src="images/web_portal/web_security.png" alt="Access Security" loading="lazy" /><figcaption>6. Access Security</figcaption></figure>
+        </div>
+      </details>
+    </section>
+
+    <!-- SECTION 7 -->
+    <section id="sec-7" class="guide-section">
+      <div class="sec-head">
+        <div>
+          <span class="sec-num">Section 7 · Interactive Diagnostic Helper</span>
+          <h2>Quick Field Troubleshooting</h2>
+          <p class="sec-lead">Select the symptom you observe on your bench or pole unit to see the most likely cause and step-by-step fix.</p>
+        </div>
+      </div>
+
+      <div class="ts-grid">
+        <div id="tsList" class="ts-list"></div>
+        <div id="tsResult" class="ts-result"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 8 -->
+    <section id="sec-8" class="guide-section">
+      <div class="sec-head">
+        <div>
+          <span class="sec-num">Section 8 · Thesis / Capstone Coach</span>
+          <h2>Study Defense Q&amp;A (20 Likely Panelist Questions)</h2>
+          <p class="sec-lead">
+            Filter by topic, search keywords, or switch into <strong>Panelist Flashcard Mode</strong> to practice explaining every concept aloud before your defense.
+          </p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <button id="btnModeList" type="button" class="btn btn-primary btn-sm">📖 Study List</button>
+          <button id="btnModeQuiz" type="button" class="btn btn-outline btn-sm">🎓 Flashcard Quiz</button>
+        </div>
+      </div>
+
+      <div class="qa-controls">
+        <div id="qaCats" class="qa-cats">
+          <button type="button" class="chip active" data-cat="all">All (20)</button>
+          <button type="button" class="chip" data-cat="A">A. Detection (5)</button>
+          <button type="button" class="chip" data-cat="B">B. Hardware (6)</button>
+          <button type="button" class="chip" data-cat="C">C. Wireless &amp; Security (4)</button>
+          <button type="button" class="chip" data-cat="D">D. Reliability (2)</button>
+          <button type="button" class="chip" data-cat="E">E. Limits &amp; Future (3)</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input id="qaSearch" class="qa-search" type="search" placeholder="Search questions (e.g. fridge, 4G, ESP32)..." />
+          <button id="btnExpandAll" type="button" class="btn btn-outline btn-sm">Expand All</button>
+        </div>
+      </div>
+
+      <div id="qaListView" class="qa-list"></div>
+
+      <div id="qaQuizView" class="hidden">
+        <div class="flashcard">
+          <div class="fc-top">
+            <span id="fcCategory">Category A</span>
+            <span id="fcCounter" class="mono">Card 1 / 20</span>
+          </div>
+          <h3 id="fcQuestion" class="fc-q"></h3>
+          <div id="fcAnswer" class="fc-ans hidden"></div>
+          <div class="fc-actions">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btnFcReveal" type="button" class="btn btn-primary btn-sm">Reveal Answer</button>
+              <button id="btnFcMaster" type="button" class="btn btn-emerald btn-sm">✓ Mark Mastered</button>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="btnFcPrev" type="button" class="btn btn-ghost btn-sm">← Prev</button>
+              <button id="btnFcShuffle" type="button" class="btn btn-ghost btn-sm">🔀 Shuffle</button>
+              <button id="btnFcNext" type="button" class="btn btn-ghost btn-sm">Next →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <strong>GridGuard — An Electricity Anti-Theft and Auto-Report System</strong><br />
+    Designed, Developed, and Built by <strong>Engr. Clards Montaño</strong> ·
+    <a href="https://github.com/mclards/GridGuard-Student-Guide" target="_blank" rel="noopener">Student Guide Repository</a> ·
+    <a href="portal/index.html" target="_blank" rel="noopener">Standalone Portal Preview</a>
+  </footer>
+
+  <!-- Zoom Lightbox -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Image preview">
+    <div class="lightbox-inner">
+      <div class="lightbox-head">
+        <span id="lightboxCap">Diagram Preview</span>
+        <button id="lightboxClose" type="button" class="lightbox-close" aria-label="Close">&times;</button>
+      </div>
+      <img id="lightboxImg" src="" alt="Expanded view" />
+    </div>
+  </div>
+
+  <script src="assets/guide.js"></script>
+</body>
+</html>
