@@ -1,4 +1,4 @@
-/* GridGuard Interactive Student Guide — Client-Side Labs & Learning Engine */
+/* GridGuard / Watt a Theft! — Interactive Student Guide Engine (v2) */
 (function () {
   "use strict";
 
@@ -37,8 +37,10 @@
     if (txt) txt.textContent = count + " / 8 Tabs";
     if (bar) bar.style.width = pct + "%";
     document.querySelectorAll("[data-visit-badge]").forEach(function (el) {
-      const vid = el.getAttribute("data-visit-badge");
-      el.textContent = visitedTabs.has(vid) ? "✓ Visited" : "";
+      el.textContent = visitedTabs.has(el.getAttribute("data-visit-badge")) ? "✓ Visited" : "";
+    });
+    document.querySelectorAll(".topnav a[data-view]").forEach(function (a) {
+      a.classList.toggle("visited", visitedTabs.has(a.getAttribute("data-view")));
     });
   }
 
@@ -81,6 +83,7 @@
       }
     }
     window.scrollTo({ top: 0, behavior: "auto" });
+    if (target.id === "sec-1") drawSimChart();
   }
 
   // Inject clean Previous / Next lesson pager at the bottom of Modules 1..8
@@ -95,7 +98,7 @@
     pager.innerHTML =
       '<a class="btn btn-outline btn-sm js-nav-link" href="#' + prev.hash + '" data-view="' + prev.id + '">← ' + (prev.id === "home" ? "Back to Home" : prev.label) + "</a>" +
       '<span class="pager-mid">Module ' + (idx + 1) + " of 8</span>" +
-      '<a class="btn btn-primary btn-sm js-nav-link" href="#' + next.hash + '" data-view="' + next.id + '">' + (next.id === "home" ? "Finish · Back to Home 🏠" : ("Next: " + next.label + " →")) + "</a>";
+      '<a class="btn btn-primary btn-sm js-nav-link" href="#' + next.hash + '" data-view="' + next.id + '">' + (next.id === "home" ? "Finish · Back to Home" : ("Next: " + next.label + " →")) + "</a>";
     sec.appendChild(pager);
   });
 
@@ -110,10 +113,17 @@
     showView(resolveViewId(window.location.hash), false);
   });
 
-  showView(resolveViewId(window.location.hash), false);
+  // Gentle live telemetry heartbeat in Hero card
+  setInterval(function () {
+    const el = $("heroSampleTxt");
+    if (!el || !document.body.classList.contains("on-home")) return;
+    const base = 4.05 + (Math.random() * 0.08 - 0.04);
+    const pole = base + 0.03;
+    el.textContent = pole.toFixed(2) + " A vs " + base.toFixed(2) + " A";
+  }, 2200);
 
   // =========================================================================
-  // 1. SECTION 1 — INTERACTIVE "WATER PIPE" THEFT & SURGE SIMULATOR
+  // 1. MODULE 1 — PIPE SIMULATOR + LIVE WAVEFORM CANVAS + LOSS ESTIMATOR
   // =========================================================================
   const slHouse = $("slHouse");
   const slTap = $("slTap");
@@ -121,11 +131,13 @@
   const chkBreakerOff = $("chkBreakerOff");
   const chkSlaveCut = $("chkSlaveCut");
   const chkOutage = $("chkOutage");
+  const chartCanvas = $("simChart");
 
   let simSurgeAmps = 0;
   let simConfirmChecks = 0;
   let simLastFault = false;
-  let simTimer = null;
+  const simHistory = [];
+  for (let i = 0; i < 30; i++) simHistory.push({ pole: 4.08, house: 4.05, thresh: 0.50 });
 
   function computeSimValues() {
     const outage = chkOutage.checked;
@@ -150,18 +162,78 @@
       instantFault = "THEFT";
     }
     return {
-      outage: outage,
-      breakerOff: breakerOff,
-      slaveCut: slaveCut,
-      slaveOnline: slaveOnline,
-      thresh: thresh,
-      tapLoad: tapLoad,
-      actualHouse: actualHouse,
-      poleSees: poleSees,
-      houseSees: houseSees,
-      missing: missing,
-      instantFault: instantFault
+      outage: outage, breakerOff: breakerOff, slaveCut: slaveCut, slaveOnline: slaveOnline,
+      thresh: thresh, tapLoad: tapLoad, actualHouse: actualHouse,
+      poleSees: poleSees, houseSees: houseSees, missing: missing, instantFault: instantFault
     };
+  }
+
+  function drawSimChart() {
+    if (!chartCanvas || !chartCanvas.getContext) return;
+    const ctx = chartCanvas.getContext("2d");
+    const w = chartCanvas.width;
+    const h = chartCanvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Subtle horizontal grid lines
+    const maxA = 16;
+    ctx.strokeStyle = "rgba(148,163,184,0.14)";
+    ctx.lineWidth = 1;
+    [4, 8, 12].forEach(function (a) {
+      const y = h - 14 - ((a / maxA) * (h - 24));
+      ctx.beginPath();
+      ctx.moveTo(28, y);
+      ctx.lineTo(w - 8, y);
+      ctx.stroke();
+      ctx.fillStyle = "#64748b";
+      ctx.font = "10px monospace";
+      ctx.fillText(a + "A", 4, y + 3);
+    });
+
+    const n = simHistory.length;
+    if (n < 2) return;
+    const xStep = (w - 38) / (n - 1);
+    const yOf = function (amps) { return h - 14 - (Math.min(maxA, Math.max(0, amps)) / maxA) * (h - 24); };
+
+    // Shaded red theft gap whenever pole - house > threshold
+    for (let i = 0; i < n - 1; i++) {
+      const a = simHistory[i];
+      const b = simHistory[i + 1];
+      const gapA = Math.max(0, a.pole - a.house);
+      const gapB = Math.max(0, b.pole - b.house);
+      if (gapA > a.thresh || gapB > b.thresh) {
+        ctx.fillStyle = "rgba(239, 68, 68, 0.28)";
+        ctx.beginPath();
+        ctx.moveTo(30 + i * xStep, yOf(a.pole));
+        ctx.lineTo(30 + (i + 1) * xStep, yOf(b.pole));
+        ctx.lineTo(30 + (i + 1) * xStep, yOf(b.house));
+        ctx.lineTo(30 + i * xStep, yOf(a.house));
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // Pole line (cyan-blue)
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    simHistory.forEach(function (pt, i) {
+      const x = 30 + i * xStep;
+      const y = yOf(pt.pole);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // House line (emerald green)
+    ctx.strokeStyle = "#10b981";
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    simHistory.forEach(function (pt, i) {
+      const x = 30 + i * xStep;
+      const y = yOf(pt.house);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
   }
 
   function renderSim() {
@@ -179,20 +251,18 @@
     $("svgBreakerTxt").textContent = s.breakerOff ? "OFF" : "ON";
     $("svgBreakerTxt").setAttribute("fill", s.breakerOff ? "#f87171" : "#34d399");
 
-    // Wire animations
     const setFlow = function (id, amps, stroke) {
       const el = $(id);
       if (!el) return;
       el.setAttribute("stroke", stroke);
       if (amps > 0.05) {
         el.setAttribute("class", "flow-line");
-        const dur = Math.max(0.28, 1.5 - Math.min(1.15, amps * 0.11));
-        el.style.animationDuration = dur.toFixed(2) + "s";
+        el.style.animationDuration = Math.max(0.26, 1.45 - Math.min(1.15, amps * 0.11)).toFixed(2) + "s";
       } else {
         el.setAttribute("class", "flow-stopped");
       }
     };
-    setFlow("svgWirePole", s.poleSees, s.instantFault === "THEFT" || s.instantFault === "TAMPER" ? "#f87171" : "#38bdf8");
+    setFlow("svgWirePole", s.poleSees, (s.instantFault === "THEFT" || s.instantFault === "TAMPER") ? "#f87171" : "#38bdf8");
     setFlow("svgWireTap", s.tapLoad, "#ef4444");
     setFlow("svgWireMeter", s.actualHouse, "#38bdf8");
     setFlow("svgWireHouse", s.actualHouse, "#10b981");
@@ -201,14 +271,25 @@
     slaveBox.setAttribute("fill", s.slaveOnline ? "#064e3b" : "#450a0a");
     slaveBox.setAttribute("stroke", s.slaveOnline ? "#34d399" : "#ef4444");
     $("svgRfArc").setAttribute("stroke", s.slaveOnline ? "#a78bfa" : "#ef4444");
-    $("svgRfLabel").textContent = s.slaveOnline ? "433 MHz Radio Reply: " + s.houseSees.toFixed(2) + " A" : "433 MHz Radio: NO REPLY";
+    $("svgRfLabel").textContent = s.slaveOnline ? ("433 MHz Radio Reply: " + s.houseSees.toFixed(2) + " A") : "433 MHz Radio: NO REPLY";
     $("svgRfLabel").setAttribute("fill", s.slaveOnline ? "#c4b5fd" : "#fca5a5");
 
-    // Readouts
     $("roPole").textContent = s.poleSees.toFixed(2) + " A";
     $("roHouse").textContent = s.slaveOnline ? (s.houseSees.toFixed(2) + " A") : "0.00 A";
     $("roDiff").textContent = s.missing.toFixed(2) + " A";
     $("roConfirm").textContent = simConfirmChecks + " / 3";
+
+    // Energy & Unbilled Cost Impact (220V, PF~0.95, 8 hrs/day, 30 days, ₱12/kWh)
+    const stolenA = s.instantFault === "THEFT" ? s.missing : (s.instantFault === "TAMPER" ? s.poleSees : 0);
+    const stolenW = Math.round(stolenA * 220 * 0.95);
+    const kwhMonth = (stolenW / 1000) * 8 * 30;
+    const pesoMonth = Math.round(kwhMonth * 12);
+    $("impWatts").textContent = stolenW.toLocaleString() + " W";
+    $("impKwh").textContent = kwhMonth.toFixed(1) + " kWh/mo";
+    $("impPeso").textContent = "₱" + pesoMonth.toLocaleString() + " / mo";
+    ["impWattsBox", "impKwhBox", "impPesoBox"].forEach(function (id) {
+      $(id).classList.toggle("is-loss", stolenW > 0);
+    });
 
     const confirmedAlert = (s.instantFault === "THEFT" || s.instantFault === "TAMPER") && simConfirmChecks >= 3;
     const confirming = (s.instantFault === "THEFT" || s.instantFault === "TAMPER") && simConfirmChecks > 0 && simConfirmChecks < 3;
@@ -224,63 +305,64 @@
     if (s.instantFault === "OFFLINE") {
       pill.textContent = "OFFLINE (NO ALARM)";
       pill.className = "pill pill-muted";
-      buzz.textContent = "🔇 Buzzer Quiet";
+      buzz.textContent = "Buzzer Quiet";
       buzz.className = "pill pill-muted";
       diffBox.className = "readout-box";
       smsCard.className = "sms-preview";
       smsTitle.textContent = "4G LTE Alert Monitor — Outage Recognized (Zero SMS Spam)";
       smsBody.textContent = "Pole sees 0.00 A and Slave is powered off -> Cleanly marked OFFLINE.";
-      explain.innerHTML = "<strong>Real Power Outage / Line Disconnected:</strong> Because Pole current is <strong>0.00 A</strong> while the Slave box has no power, GridGuard knows it is a normal blackout — <strong>no false alarm and no wasted SMS load</strong>.";
+      explain.innerHTML = "<strong>Real Power Outage / Line Disconnected:</strong> Because Pole current is <strong>0.00 A</strong> while the Slave box has no power, GridGuard recognizes a genuine blackout — <strong>zero false alarm and zero wasted SMS load</strong>.";
     } else if (confirmedAlert && s.instantFault === "THEFT") {
       pill.textContent = "THEFT ALERT";
       pill.className = "pill pill-err";
-      buzz.textContent = "🔊 BUZZER ALARMING!";
+      buzz.textContent = "BUZZER ALARMING!";
       buzz.className = "pill pill-err pulse-dot";
       diffBox.className = "readout-box is-err";
       smsCard.className = "sms-preview is-alert";
       smsTitle.textContent = "4G LTE SMS SENT → Utility Hotline (+639171234567)";
       smsBody.textContent = "[GRIDGUARD POLE-01] THEFT ALERT: MTR-0001 (Juan Dela Cruz) | Pole " + s.poleSees.toFixed(2) + "A vs House " + s.houseSees.toFixed(2) + "A | Missing " + s.missing.toFixed(2) + "A (Limit " + s.thresh.toFixed(2) + "A)";
-      explain.innerHTML = "<strong>Illegal Tap Confirmed (3/3 Checks):</strong> " + s.missing.toFixed(2) + " A disappeared before the official kWh meter! Buzzer sounds, DS3231 saves a date-stamped event record, and 4G LTE sends the SMS above (then waits 5 min cooldown).";
+      explain.innerHTML = "<strong>Illegal Tap Confirmed (3/3 Checks):</strong> " + s.missing.toFixed(2) + " A (~" + stolenW + " W) bypassed the official kWh meter! Buzzer alarms, DS3231 logs timestamped proof, and 4G LTE texts the utility hotline (5-min cooldown).";
     } else if (confirmedAlert && s.instantFault === "TAMPER") {
       pill.textContent = "TAMPER ALERT";
       pill.className = "pill pill-err";
-      buzz.textContent = "🔊 BUZZER ALARMING!";
+      buzz.textContent = "BUZZER ALARMING!";
       buzz.className = "pill pill-err pulse-dot";
       diffBox.className = "readout-box is-err";
       smsCard.className = "sms-preview is-alert";
       smsTitle.textContent = "4G LTE SMS SENT → Utility Hotline (+639171234567)";
       smsBody.textContent = "[GRIDGUARD POLE-01] TAMPER ALERT: MTR-0001 silent while Pole carries " + s.poleSees.toFixed(2) + "A (>0.30A min load). Possible unplugged/jammed Slave box!";
-      explain.innerHTML = "<strong>Tamper Alert Confirmed:</strong> Someone unplugged, cut, or blocked the Slave box while <strong>" + s.poleSees.toFixed(2) + " A</strong> is still flowing from the street pole (> 0.30 A minimum load). Turning off the Slave box cannot hide theft!";
+      explain.innerHTML = "<strong>Tamper Alert Confirmed:</strong> Slave stopped replying while <strong>" + s.poleSees.toFixed(2) + " A</strong> still flows from the pole (&gt; 0.30 A minimum load). Unplugging or jamming the Slave box cannot hide theft!";
     } else if (confirming) {
       pill.textContent = "CONFIRMING (" + simConfirmChecks + "/3)...";
       pill.className = "pill pill-warn";
-      buzz.textContent = "⏳ Waiting (~10s)";
+      buzz.textContent = "Waiting (~10s)";
       buzz.className = "pill pill-warn";
       diffBox.className = "readout-box is-err";
       smsCard.className = "sms-preview";
       smsTitle.textContent = "4G LTE Alert Monitor — Verifying Sustained Anomaly...";
       smsBody.textContent = "Checking consecutive readings (" + simConfirmChecks + "/3) before sounding buzzer or sending SMS so brief spikes never cause false alarms.";
-      explain.innerHTML = "<strong>Wait-and-Confirm Timer Active (" + simConfirmChecks + "/3):</strong> GridGuard checks several consecutive rounds (~10s real world; accelerated here) before alerting to prevent false alarms.";
+      explain.innerHTML = "<strong>Wait-and-Confirm Timer Active (" + simConfirmChecks + "/3):</strong> GridGuard checks consecutive polling cycles (~10s real world; accelerated here) before raising an alarm.";
     } else {
       pill.textContent = "NORMAL";
       pill.className = "pill pill-ok";
-      buzz.textContent = "🔇 Buzzer Quiet";
+      buzz.textContent = "Buzzer Quiet";
       buzz.className = "pill pill-muted";
       diffBox.className = "readout-box is-ok";
       smsCard.className = "sms-preview";
       smsTitle.textContent = "4G LTE Alert Monitor — Standby (No SMS Sent)";
       smsBody.textContent = "Pole (" + s.poleSees.toFixed(2) + " A) and House (" + s.houseSees.toFixed(2) + " A) match within " + s.thresh.toFixed(2) + " A allowance.";
       if (s.breakerOff) {
-        explain.innerHTML = "<strong>House Breaker Turned OFF — Still NORMAL:</strong> Because the sealed Slave box is wired <strong>strictly BEFORE</strong> the homeowner's breaker, flipping off the house breaker keeps Slave powered on reporting <strong>0.00 A (NORMAL)</strong>!";
+        explain.innerHTML = "<strong>House Breaker Turned OFF — Still NORMAL:</strong> Because the sealed Slave box sits <strong>strictly BEFORE</strong> the homeowner's breaker, flipping off the house breaker keeps Slave online reporting <strong>0.00 A (NORMAL)</strong>!";
       } else if (simSurgeAmps > 0) {
-        explain.innerHTML = "<strong>Fridge / Motor Startup Surge Ignored Safely!</strong> Notice how BOTH Pole and House sensors jump by +7.0 A together — the <em>difference</em> stays ~0.03 A, so zero false alarm triggers!";
+        explain.innerHTML = "<strong>Fridge / Motor Startup Surge Ignored Safely!</strong> Watch the chart: BOTH Pole (blue) and House (green) spike +7.0 A together with <strong>zero red stolen gap</strong>!";
       } else {
-        explain.innerHTML = "<strong>Why it's NORMAL:</strong> Pole sends " + s.poleSees.toFixed(2) + " A and the house meter receives " + s.houseSees.toFixed(2) + " A. The " + s.missing.toFixed(2) + " A difference is safely under the " + s.thresh.toFixed(2) + " A allowance.";
+        explain.innerHTML = "<strong>Why it's NORMAL:</strong> Pole sends " + s.poleSees.toFixed(2) + " A and the house meter receives " + s.houseSees.toFixed(2) + " A. The " + s.missing.toFixed(2) + " A difference stays safely under the " + s.thresh.toFixed(2) + " A limit.";
       }
     }
+    drawSimChart();
   }
 
-  function stepConfirmTicker() {
+  function stepSimTicker() {
     const s = computeSimValues();
     const isFault = s.instantFault === "THEFT" || s.instantFault === "TAMPER";
     if (isFault) {
@@ -289,72 +371,51 @@
       simConfirmChecks = 0;
     }
     simLastFault = isFault;
+    simHistory.push({ pole: s.poleSees, house: s.houseSees, thresh: s.thresh });
+    if (simHistory.length > 30) simHistory.shift();
     renderSim();
   }
 
   function onSimInput() {
     const s = computeSimValues();
     const isFault = s.instantFault === "THEFT" || s.instantFault === "TAMPER";
-    if (!isFault) {
-      simConfirmChecks = 0;
-    } else if (!simLastFault) {
-      simConfirmChecks = 1;
-    }
+    if (!isFault) simConfirmChecks = 0;
+    else if (!simLastFault) simConfirmChecks = 1;
     simLastFault = isFault;
+    simHistory[simHistory.length - 1] = { pole: s.poleSees, house: s.houseSees, thresh: s.thresh };
     renderSim();
   }
 
   [slHouse, slTap, slThresh].forEach(function (el) { el.addEventListener("input", onSimInput); });
-  chkBreakerOff.addEventListener("change", function () {
-    if (chkBreakerOff.checked) chkOutage.checked = false;
-    onSimInput();
-  });
-  chkSlaveCut.addEventListener("change", function () {
-    if (chkSlaveCut.checked) chkOutage.checked = false;
-    onSimInput();
-  });
-  chkOutage.addEventListener("change", function () {
-    if (chkOutage.checked) { chkBreakerOff.checked = false; chkSlaveCut.checked = false; }
-    onSimInput();
-  });
+  chkBreakerOff.addEventListener("change", function () { if (chkBreakerOff.checked) chkOutage.checked = false; onSimInput(); });
+  chkSlaveCut.addEventListener("change", function () { if (chkSlaveCut.checked) chkOutage.checked = false; onSimInput(); });
+  chkOutage.addEventListener("change", function () { if (chkOutage.checked) { chkBreakerOff.checked = false; chkSlaveCut.checked = false; } onSimInput(); });
 
   document.querySelectorAll("[data-house]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      chkOutage.checked = false;
-      chkBreakerOff.checked = false;
-      slHouse.value = b.getAttribute("data-house");
-      onSimInput();
-    });
+    b.addEventListener("click", function () { chkOutage.checked = false; chkBreakerOff.checked = false; slHouse.value = b.getAttribute("data-house"); onSimInput(); });
   });
   document.querySelectorAll("[data-tap]").forEach(function (b) {
-    b.addEventListener("click", function () {
-      chkOutage.checked = false;
-      slTap.value = b.getAttribute("data-tap");
-      onSimInput();
-    });
+    b.addEventListener("click", function () { chkOutage.checked = false; slTap.value = b.getAttribute("data-tap"); onSimInput(); });
   });
 
   $("btnSimSurge").addEventListener("click", function () {
-    if (chkOutage.checked || chkBreakerOff.checked) {
-      chkOutage.checked = false;
-      chkBreakerOff.checked = false;
-    }
+    if (chkOutage.checked || chkBreakerOff.checked) { chkOutage.checked = false; chkBreakerOff.checked = false; }
     simSurgeAmps = 7.0;
     $("simSurgeBadge").classList.remove("hidden");
-    renderSim();
+    stepSimTicker();
     clearTimeout(window._ggSurgeT);
     window._ggSurgeT = setTimeout(function () {
       simSurgeAmps = 0;
       $("simSurgeBadge").classList.add("hidden");
-      renderSim();
-    }, 1800);
+      stepSimTicker();
+    }, 2000);
   });
 
-  simTimer = setInterval(stepConfirmTicker, 1100);
+  setInterval(stepSimTicker, 1050);
   renderSim();
 
   // =========================================================================
-  // 2. SECTION 2 — CLICKABLE TOPOLOGY INSPECTOR & 433 MHz ROLL-CALL LAB
+  // 2. MODULE 2 — TOPOLOGY, PACKET ANATOMY & 433 MHz SECURITY LAB
   // =========================================================================
   const TOPO_DATA = {
     pole: {
@@ -365,57 +426,63 @@
         "Measures total current (Amps) leaving the pole without cutting 220V wires.",
         "Supports 30A, 50A, or 100A clamps with K -> L arrow pointing toward the house.",
         "Reads 4 houses natively on Master, scaling up to 16 houses via Expansion add-ons."
-      ]
+      ],
+      fail: "If a clamp is snapped around BOTH Live and Neutral together, currents cancel out to 0.00 A — always clamp Red Live only!"
     },
     expansion: {
       tag: "Scalable Add-On",
       title: "Optional Expansion Add-Ons (4 → 16 Houses)",
-      desc: "Stackable 4-channel sensor modules plug directly on top of Master inside the same weatherproof pole cabinet.",
+      desc: "Stackable 4-channel sensor boards plug directly on top of Master inside the same weatherproof pole cabinet.",
       bullets: [
-        "Each add-on adds 4 more pole lines (4 -> 8 -> 12 -> 16 houses per pole).",
-        "Detected automatically at boot via unique bank jumpers — zero reprogramming.",
-        "Uses external ADS1115 16-bit measurement chips sharing the same two-wire bus."
-      ]
+        "Each add-on adds 4 extra pole lines (4 -> 8 -> 12 -> 16 houses per pole).",
+        "Detected automatically via unique bank address jumpers (0x49, 0x4A, 0x4B) — zero reprogramming.",
+        "Shares the same 2-wire I2C bus without adding extra microcontrollers."
+      ],
+      fail: "If two stacked add-ons share the same bank jumper, duplicate banks will not appear cleanly under Settings -> Check Hardware."
     },
     master: {
       tag: "The Pole Brain",
       title: "Master Box (Pole Concentrator)",
-      desc: "Sits locked inside a weatherproof box on the street pole. Compares every pole line against its matching house Slave box continuously.",
+      desc: "Sits locked inside a weatherproof IP65 box on the street pole. Compares every pole line against its matching house Slave continuously.",
       bullets: [
-        "Runs dual-core ESP-32S: theft monitoring & radio on one side, Wi-Fi portal & 4G SMS on the other.",
-        "Sounds loud buzzer, logs exact date/time via battery-backed RTC, and texts alerts over 4G LTE.",
+        "Dual-core ESP-32S: theft checks & 433 MHz radio run uninterrupted while Wi-Fi portal & 4G SMS serve requests.",
+        "Sounds loud buzzer, logs timestamped proof via CR2032-backed RTC, and texts alerts over 4G LTE.",
         "Hosts the built-in offline website (mngt-gridguard.com) directly for technician phones."
-      ]
+      ],
+      fail: "Even during total cellular outages, Master still sounds the buzzer and permanently stores timestamped events in built-in flash memory."
     },
     sms: {
       tag: "Instant Auto-Report",
       title: "4G LTE Cellular SMS Alerts",
-      desc: "Uses an ordinary prepaid SIM card inside Master to send immediate text alerts to the electric utility hotline whenever theft or tampering is confirmed.",
+      desc: "Uses an ordinary prepaid SIM card inside Master to send automated text alerts to the electric utility hotline whenever theft or tampering is confirmed.",
       bullets: [
-        "Modern 4G LTE avoids discontinued 2G/3G networks (unlike older SIM800L modules).",
-        "5-minute cooldown per house prevents SMS flooding and saves SIM load.",
-        "Optionally allows authorized remote Wi-Fi On/Off via secret SMS PIN."
-      ]
+        "Modern 4G LTE avoids shut-down 2G/3G networks (unlike older SIM800L modules).",
+        "5-minute cooldown per house prevents SMS flooding and saves prepaid load.",
+        "Optionally enables authorized remote Wi-Fi On/Off via secret SMS Wake PIN."
+      ],
+      fail: "If cellular signal drops temporarily, alerts wait safely in Master's Text Queue and deliver automatically when signal returns."
     },
     slave: {
       tag: "The Meter Watchdog",
       title: "Slave Boxes (1 per Customer House)",
-      desc: "Sealed weatherproof watchdog installed right at the electric meter output — strictly BEFORE the customer's main breaker — reporting house Amps back over 433 MHz radio.",
+      desc: "Sealed weatherproof watchdog installed right at the kWh meter output — strictly BEFORE the customer's main breaker — replying over 433 MHz radio.",
       bullets: [
         "Zero monthly internet or SIM fees per house — talks free over 433 MHz (HC-12 or LoRa SX1278).",
         "Cannot be defeated by turning off home Wi-Fi or flipping the house breaker.",
-        "Secured with a secret HMAC password stamp + one-time check number (anti-replay)."
-      ]
+        "Secured with a shared HMAC secret stamp + one-time check number (anti-replay)."
+      ],
+      fail: "If someone unplugs, cuts, or blocks the Slave box while power (> 0.30 A) flows at the pole, Master triggers an immediate TAMPER ALERT!"
     },
     phone: {
       tag: "100% Offline UI",
       title: "Technician Phone / Student Laptop Portal",
-      desc: "Connect to GridGuard-Pole01 Wi-Fi right from the street and open http://mngt-gridguard.com to monitor live Amps, calibrate clamps, and export Excel proof reports.",
+      desc: "Connect to GridGuard-Pole01 Wi-Fi right from the street and visit http://mngt-gridguard.com to monitor live Amps, calibrate clamps, and export Excel proof.",
       bullets: [
-        "Works completely offline with zero cellular data or internet required.",
+        "100% offline — requires zero mobile data or internet access.",
         "Protected by login password, 5-attempt lockout, single active session, and auto-off Wi-Fi sleep.",
-        "You can interact with the REAL Web Portal right in Section 6 below!"
-      ]
+        "Try the REAL interactive portal right now in Module 6!"
+      ],
+      fail: "If field Wi-Fi is asleep, press the cabinet wake button or text AP ON <PIN> from the authorized alert number."
     }
   };
 
@@ -428,23 +495,41 @@
       '<div>' +
       '<span class="pill pill-blue" style="margin-bottom:10px;">' + d.tag + "</span>" +
       "<h3>" + d.title + "</h3>" +
-      '<p style="margin:6px 0 0;font-size:.88rem;color:var(--text-muted);">' + d.desc + "</p>" +
+      '<p style="margin:6px 0 0;font-size:.87rem;color:var(--text-muted);">' + d.desc + "</p>" +
       "<ul>" + d.bullets.map(function (b) { return "<li>" + b + "</li>"; }).join("") + "</ul>" +
       "</div>" +
-      '<div style="font-size:.78rem;color:var(--text-soft);border-top:1px solid var(--border);padding-top:10px;">Tip: Click any of the 6 blocks on the left to inspect its role.</div>';
+      '<div class="inspector-fail"><strong>Fail-Safe Behavior:</strong> ' + d.fail + "</div>";
   }
   document.querySelectorAll(".topo-node").forEach(function (g) {
     g.addEventListener("click", function () { renderTopoInspector(g.getAttribute("data-node")); });
   });
   renderTopoInspector("master");
 
-  // 433 MHz Roll-Call & Replay Attack Simulator
+  // Packet Anatomy Inspector
+  const PKT_INFO = {
+    type: "<strong>Packet Type (RSP):</strong> Identifies this frame as a Slave Response to Master's Request (REQ). Other frame types include CAL / CAK for remote over-the-air sensor calibration.",
+    meter: "<strong>Meter ID (MTR-0001):</strong> Unique identifier assigned to each house's Slave box so Master matches the reply strictly to the right street-pole line.",
+    nonce: "<strong>One-Time Check Number (Nonce #4813):</strong> Fresh incrementing counter generated by Master on every poll (starting from a random seed each boot). Replaying yesterday's recorded 'Normal' packet fails immediately!",
+    amps: "<strong>Measured House Current (2.38 A):</strong> RMS Amps averaged cleanly over AC cycles by the Slave's 16-bit ADS1115 + SCT-013 sensor.",
+    hmac: "<strong>Secret Password Stamp (HMAC-SHA256):</strong> Cryptographic tag computed using a shared secret key stored on Master and Slaves. Any spoofed packet without the exact key is dropped immediately.",
+    crc: "<strong>CRC-8 Integrity Check (7B):</strong> Catches random wireless static or corrupted bytes before Master accepts the reading."
+  };
+  function showPacketField(key) {
+    document.querySelectorAll(".pkt-seg").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-pkt") === key);
+    });
+    $("pktExplain").innerHTML = PKT_INFO[key] || PKT_INFO.type;
+  }
+  document.querySelectorAll(".pkt-seg").forEach(function (b) {
+    b.addEventListener("click", function () { showPacketField(b.getAttribute("data-pkt")); });
+  });
+  showPacketField("type");
+
+  // 433 MHz Roll-Call, Replay & Jammer Simulator
   let rfNonce = 4812;
   let rfBusy = false;
   function clearRfClasses() {
-    ["rfMaster", "rfS1", "rfS2", "rfS3", "rfS4"].forEach(function (id) {
-      $(id).className = "rf-node-box";
-    });
+    ["rfMaster", "rfS1", "rfS2", "rfS3", "rfS4"].forEach(function (id) { $(id).className = "rf-node-box"; });
   }
   function appendRfLine(cls, txt) {
     const log = $("rfLog");
@@ -482,8 +567,8 @@
         $(cur.id).className = "rf-node-box replied";
         appendRfLine("ok", "RX< " + cur.meter + " -> MASTER [RSP " + cur.amps + " | Nonce #" + rfNonce + " | Verified ✓]");
         idx += 1;
-        setTimeout(nextPoll, 480);
-      }, 420);
+        setTimeout(nextPoll, 440);
+      }, 390);
     }
     nextPoll();
   });
@@ -494,15 +579,39 @@
     $("rfLog").innerHTML = "";
     $("rfMaster").classList.add("blocked");
     $("rfS2").classList.add("blocked");
-    appendRfLine("err", "ATTACK> Spoofed/Recorded packet sent: [RSP MTR-0002 4.05A | Old Nonce #4801]");
+    appendRfLine("err", "ATTACK> Spoofed/Recorded packet injected: [RSP MTR-0002 4.05A | Old Nonce #4801]");
     appendRfLine("err", "REJECTED #1 (One-Time Check Number): Expected Nonce #" + (rfNonce + 1) + ", got stale #4801 -> DROPPED!");
-    appendRfLine("err", "REJECTED #2 (Secret Password Stamp): Fake packet without shared HMAC key -> IGNORED!");
-    appendRfLine("info", "BACKUP TRAP: If attacker jams 433 MHz while pole carries >0.30A -> triggers TAMPER ALERT!");
+    appendRfLine("err", "REJECTED #2 (Secret Password Stamp): Packet lacks valid shared HMAC-SHA256 key -> IGNORED!");
+    appendRfLine("info", "Result: Attacker cannot trick Master into thinking a tapped house is NORMAL.");
+  });
+
+  $("btnRfJammer").addEventListener("click", function () {
+    if (rfBusy) return;
+    clearRfClasses();
+    $("rfLog").innerHTML = "";
+    ["rfMaster", "rfS1", "rfS2", "rfS3", "rfS4"].forEach(function (id) { $(id).classList.add("blocked"); });
+    appendRfLine("warn", "JAMMER ACTIVE> Continuous 433 MHz interference flooding channel...");
+    appendRfLine("err", "TIMEOUT> MTR-0001..0004 failed to reply after retries.");
+    appendRfLine("info", "MASTER CHECK> Pole sensors still measure > 0.30 A flowing to houses!");
+    appendRfLine("err", "TRIGGERED> TAMPER ALERT (OFFLINE_TAMPER) logged + Buzzer ON + 4G LTE SMS sent!");
   });
 
   // =========================================================================
-  // 3. SECTION 3 — SCENARIO QUICK JUMP BUTTONS
+  // 3. MODULE 3 — DECISION TREE HIGHLIGHT + SCENARIO JUMPS
   // =========================================================================
+  function highlightDecision(key) {
+    document.querySelectorAll(".dt-node[data-dt], .dt-node[data-dt-branch]").forEach(function (g) {
+      const dt = g.getAttribute("data-dt") || "";
+      const br = (g.getAttribute("data-dt-branch") || "").split(" ");
+      g.classList.toggle("lit", Boolean(key && (dt === key || br.indexOf(key) >= 0)));
+    });
+  }
+  document.querySelectorAll("[data-hover-dt]").forEach(function (card) {
+    const key = card.getAttribute("data-hover-dt");
+    card.addEventListener("mouseenter", function () { highlightDecision(key); });
+    card.addEventListener("mouseleave", function () { highlightDecision(""); });
+  });
+
   document.querySelectorAll(".js-load-sim").forEach(function (btn) {
     btn.addEventListener("click", function () {
       const m = btn.getAttribute("data-sim");
@@ -514,44 +623,47 @@
       else if (m === "tamper") { slHouse.value = "2.81"; slTap.value = "0"; chkSlaveCut.checked = true; }
       else if (m === "offline") { slHouse.value = "0"; slTap.value = "0"; chkOutage.checked = true; }
       simConfirmChecks = (m === "theft" || m === "tamper") ? 3 : 0;
-      renderSim();
+      stepSimTicker();
       showView("sec-1", true);
     });
   });
 
   // =========================================================================
-  // 4. SECTION 4 — 3 SYSTEM UNITS, EXPANSION STACKER, MODULES, CT CLAMP LAB
+  // 4. MODULE 4 — 3 SYSTEM UNITS (WITH BLUEPRINTS), STACKER, MODULES, CT LAB
   // =========================================================================
   const UNITS = {
     master: {
-      badge: "1 per street pole",
+      badge: "1 per street pole · IP65 Weatherproof",
       title: 'Master Unit — "The Pole Brain"',
-      desc: "Mounted in a sealed weatherproof enclosure on the street pole. Reads the first 4 houses directly, polls all Slave boxes over 433 MHz radio, hosts the offline technician Wi-Fi website, sounds the alarm buzzer, tracks exact time via coin-battery RTC, and sends 4G LTE SMS alerts.",
+      desc: "Sits locked at the street pole. Reads the first 4 houses natively, polls Slaves over 433 MHz, hosts the offline Wi-Fi portal, sounds the buzzer, keeps exact time via coin-battery RTC, and sends 4G LTE SMS alerts.",
       points: [
-        "Reads 4 customer pole lines built-in (expandable to 16).",
-        "Sturdy 5V 4A power supply handles 4G LTE transmission bursts cleanly.",
-        "Saves all customers, passwords, and theft history permanently in flash memory."
-      ]
+        "Reads 4 customer pole lines built-in (expandable to 16 with stacked add-ons).",
+        "Sturdy 5V 4A power supply handles 2A 4G LTE SMS bursts cleanly without rebooting.",
+        "Non-volatile flash memory keeps customers, passwords & event logs safe through blackouts."
+      ],
+      svg: '<svg viewBox="0 0 420 116" role="img" aria-label="Master Box internal block layout"><rect x="4" y="6" width="412" height="104" rx="10" fill="#132038" stroke="#38bdf8" stroke-width="1.6"/><rect x="14" y="16" width="84" height="42" rx="6" fill="#1e3a8a" stroke="#60a5fa"/><text x="56" y="40" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">ESP-32S MCU</text><rect x="108" y="16" width="88" height="42" rx="6" fill="#312e81" stroke="#a78bfa"/><text x="152" y="35" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">433 MHz Radio</text><text x="152" y="49" text-anchor="middle" fill="#ddd6fe" font-size="8">HC-12 / LoRa</text><rect x="206" y="16" width="92" height="42" rx="6" fill="#7c2d12" stroke="#fbbf24"/><text x="252" y="35" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">4G LTE Modem</text><text x="252" y="49" text-anchor="middle" fill="#fde68a" font-size="8">Prepaid SIM SMS</text><rect x="308" y="16" width="98" height="42" rx="6" fill="#1e293b" stroke="#94a3b8"/><text x="357" y="35" text-anchor="middle" fill="#fff" font-size="9" font-weight="700">RTC + Buzzer</text><text x="357" y="49" text-anchor="middle" fill="#cbd5e1" font-size="8">CR2032 · Alarm</text><rect x="14" y="66" width="136" height="34" rx="6" fill="#7f1d1d" stroke="#f87171"/><text x="82" y="87" text-anchor="middle" fill="#fee2e2" font-size="9" font-weight="700">Isolated 5V 4A + 2A Fuse</text><rect x="160" y="66" width="246" height="34" rx="6" fill="#064e3b" stroke="#34d399"/><text x="283" y="87" text-anchor="middle" fill="#d1fae5" font-size="9" font-weight="700">ADS1115 (CH1-4) + Stack Dock (CH5-16)</text></svg>'
     },
     slave: {
-      badge: "1 per customer house",
+      badge: "1 per customer house · Sealed Before Breaker",
       title: 'Slave Unit — "The Meter Watchdog"',
-      desc: "Installed inside a locked weatherproof box right at the outgoing wire of the customer's kWh meter — strictly BEFORE the house main breaker. Measures actual billed house Amps and answers Master's roll call over 433 MHz radio.",
+      desc: "Locked inside a weatherproof box right at the outgoing wire of the customer's kWh meter — strictly BEFORE the house main breaker. Measures billed house Amps and answers Master over 433 MHz.",
       points: [
-        "Zero SIM card or Wi-Fi needed per house (free 433 MHz radio link).",
-        "Compact isolated 5V power supply + inline fuse protection.",
-        "Supports either HC-12 or LoRa SX1278 433 MHz modules (auto-detected at boot)."
-      ]
+        "Zero SIM card or home Wi-Fi needed — free 433 MHz radio (HC-12 or LoRa SX1278).",
+        "Compact isolated 5V power module + 1A inline fuse keeps mains safely separated.",
+        "Wi-Fi/BLE stay completely OFF for ultra-low power and rock-solid uptime."
+      ],
+      svg: '<svg viewBox="0 0 420 116" role="img" aria-label="Slave Box internal block layout"><rect x="4" y="6" width="412" height="104" rx="10" fill="#132038" stroke="#a78bfa" stroke-width="1.6"/><rect x="16" y="18" width="118" height="80" rx="7" fill="#1e3a8a" stroke="#60a5fa"/><text x="75" y="54" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">ESP-32S MCU</text><text x="75" y="70" text-anchor="middle" fill="#bfdbfe" font-size="8.5">Meter ID + Nonce</text><rect x="146" y="18" width="124" height="38" rx="6" fill="#312e81" stroke="#a78bfa"/><text x="208" y="41" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">433 MHz Radio</text><rect x="146" y="62" width="124" height="36" rx="6" fill="#064e3b" stroke="#34d399"/><text x="208" y="84" text-anchor="middle" fill="#d1fae5" font-size="9.5" font-weight="700">ADS1115 + House CT</text><rect x="282" y="18" width="122" height="80" rx="7" fill="#7f1d1d" stroke="#f87171"/><text x="343" y="54" text-anchor="middle" fill="#fee2e2" font-size="9.5" font-weight="700">Isolated 5V Module</text><text x="343" y="70" text-anchor="middle" fill="#fecaca" font-size="8.5">1A Fuse + Air Slot</text></svg>'
     },
     expansion: {
-      badge: "0 to 3 optional add-ons",
+      badge: "0 to 3 optional add-ons · Plug & Play",
       title: 'Expansion Add-On — "4-House Stack"',
-      desc: "Plugs straight on top of Master like building blocks inside the same pole enclosure. Each add-on monitors 4 extra pole lines so one Master unit scales effortlessly from 4 → 8 → 12 → 16 houses with zero code edits.",
+      desc: "Plugs straight on top of Master inside the same pole enclosure like building blocks. Each add-on adds 4 more pole CT inputs, scaling Master smoothly from 4 → 8 → 12 → 16 houses with zero code edits.",
       points: [
-        "Uses a unique bank jumper per layer (Lines 5–8, 9–12, 13–16).",
-        "Auto-detected when Master boots or when you tap 'Check Hardware' in Settings.",
-        "Shares the same 2-wire I2C bus without adding extra ESP32 boards."
-      ]
+        "Set one unique bank jumper per layer: Lines 5–8 (0x49), 9–12 (0x4A), or 13–16 (0x4B).",
+        "Auto-detected at boot or anytime you click Check Hardware in Settings.",
+        "Keyed headers prevent backwards insertion and keep all 16 sensor wires neat."
+      ],
+      svg: '<svg viewBox="0 0 420 116" role="img" aria-label="Expansion Add-On block layout"><rect x="4" y="6" width="412" height="104" rx="10" fill="#132038" stroke="#34d399" stroke-width="1.6"/><rect x="16" y="18" width="106" height="80" rx="7" fill="#1e293b" stroke="#38bdf8"/><text x="69" y="52" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">Stack Headers</text><text x="69" y="68" text-anchor="middle" fill="#93c5fd" font-size="8.5">3.3V · SDA · SCL</text><rect x="134" y="18" width="132" height="80" rx="7" fill="#064e3b" stroke="#34d399"/><text x="200" y="52" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">ADS1115 16-Bit</text><text x="200" y="68" text-anchor="middle" fill="#a7f3d0" font-size="8.5">Bank: 0x49/4A/4B</text><rect x="278" y="18" width="126" height="80" rx="7" fill="#1e3a8a" stroke="#60a5fa"/><text x="341" y="52" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">4x CT Inputs</text><text x="341" y="68" text-anchor="middle" fill="#bfdbfe" font-size="8.5">30A / 50A / 100A</text></svg>'
     }
   };
 
@@ -563,30 +675,36 @@
     $("unitDetails").innerHTML =
       '<span class="pill pill-blue" style="margin-bottom:8px;">' + u.badge + "</span>" +
       '<h3 style="margin:0 0 8px;">' + u.title + "</h3>" +
-      '<p style="margin:0 0 10px;font-size:.89rem;color:var(--text-muted);">' + u.desc + "</p>" +
-      '<ul style="margin:0;padding-left:18px;font-size:.86rem;color:var(--text);">' +
+      '<p style="margin:0 0 10px;font-size:.88rem;color:var(--text-muted);">' + u.desc + "</p>" +
+      '<ul style="margin:0;padding-left:18px;font-size:.85rem;color:var(--text);">' +
       u.points.map(function (p) { return '<li style="margin-bottom:5px;">' + p + "</li>"; }).join("") +
-      "</ul>";
+      "</ul>" +
+      '<div class="unit-blueprint">' + u.svg + "</div>";
   }
   document.querySelectorAll(".unit-tab").forEach(function (b) {
     b.addEventListener("click", function () { renderUnit(b.getAttribute("data-unit")); });
   });
   renderUnit("master");
 
-  // Expansion Stack Visualizer
+  // Interactive Pole Capacity Stacker
+  const EXP_ADDRS = ["0x48", "0x49", "0x4A", "0x4B"];
   function renderStack(expCount) {
     const total = 4 + expCount * 4;
     $("stackCapBadge").textContent = total + " Houses";
     document.querySelectorAll(".js-stack").forEach(function (b) {
       b.classList.toggle("active", Number(b.getAttribute("data-exp")) === expCount);
     });
-    let html = '<div class="stack-tier tier-master"><span>Master Base Unit</span><span class="mono">Lines 1–4</span></div>';
+    let html = '<div class="stack-tier tier-master"><span>Master Base Unit (0x48)</span><span class="mono">Lines 1–4</span></div>';
     for (let i = 1; i <= expCount; i++) {
       const s = i * 4 + 1;
       const e = (i + 1) * 4;
-      html += '<div class="stack-tier tier-exp"><span>Expansion Add-On #' + i + '</span><span class="mono">Lines ' + s + "–" + e + "</span></div>";
+      html += '<div class="stack-tier tier-exp"><span>Expansion Add-On #' + i + " (" + EXP_ADDRS[i] + ')</span><span class="mono">Lines ' + s + "–" + e + "</span></div>";
     }
     $("stackLayers").innerHTML = html;
+    $("stackSummary").innerHTML =
+      "<div><strong>" + (expCount + 1) + " / 4</strong>ADC Banks</div>" +
+      "<div><strong>" + total + "</strong>Pole Inputs</div>" +
+      "<div><strong>1 + " + total + "</strong>Master + Slaves</div>";
   }
   document.querySelectorAll(".js-stack").forEach(function (b) {
     b.addEventListener("click", function () { renderStack(Number(b.getAttribute("data-exp"))); });
@@ -595,43 +713,14 @@
 
   // 7 Main Modules
   const MODULES = [
-    {
-      name: "ESP-32S Controller",
-      short: "Smart dual-core brain inside every Master and Slave box that watches Amps, runs the offline website, and talks over radio.",
-      why: "Why chosen over Arduino Uno: Two cores work side-by-side (live detection never pauses when opening the website), built-in Wi-Fi + flash storage, and multiple hardware serial ports."
-    },
-    {
-      name: "SCT-013 Clip-On Current Clamp",
-      short: "Snaps around the outside of one insulated power wire (like a clothespin) to read 30A, 50A, or 100A safely without cutting 220V wires.",
-      why: "Why chosen over ACS712: Keeps dangerous 220V mains completely isolated from the circuit board and safely handles heavy household loads."
-    },
-    {
-      name: "ADS1115 16-Bit Measurement Chip",
-      short: "Reads tiny analog signals from up to 4 clip-on clamps with sharp, steady precision.",
-      why: "Why chosen over ESP32's built-in ADC: Much cleaner, low-noise readings for catching small 0.50 A theft gaps, and up to 4 chips share two wires for 16 houses."
-    },
-    {
-      name: "433 MHz Radio (HC-12 / LoRa SX1278)",
-      short: "Long-range wireless walkie-talkie linking Master and Slaves up to ~500 m+ outdoors with zero internet needed.",
-      why: "Why chosen over Wi-Fi or per-house SIMs: Homeowners cannot shut it off by unplugging their router, zero monthly per-house SIM fee, and passes cleanly through concrete walls."
-    },
-    {
-      name: "4G LTE Cellular Modem",
-      short: "Uses an ordinary prepaid SIM card inside Master to automatically text the electric company during theft or tamper alerts.",
-      why: "Why chosen over 2G SIM800L: Older 2G/3G networks are being shut down nationwide; 4G LTE guarantees modern, reliable SMS delivery."
-    },
-    {
-      name: "Battery-Backed Real-Time Clock",
-      short: "Uses a CR2032 coin battery so every saved theft log keeps the exact date and time even after long blackouts.",
-      why: "Why needed offline: Outdoor street poles have no internet NTP clock — accurate timestamps make exported Excel logs solid legal/audit proof."
-    },
-    {
-      name: "Isolated 5V Power Supply + Fuses",
-      short: "Safely converts 220V AC to steady 5V DC (5V 4A on Master, compact 5V on Slave) with inline fuse protection.",
-      why: "Why heavy-duty 4A on Master: Absorbs brief 2A 4G LTE SMS transmission bursts cleanly without ever restarting the ESP-32S."
-    }
+    { name: "ESP-32S Controller", short: "Smart dual-core brain inside every Master and Slave box that watches Amps, hosts the offline website, and talks over radio.", why: "Why chosen over Arduino Uno: Two cores work side-by-side (live detection never pauses when opening the website), built-in Wi-Fi + flash storage, and 3 hardware serial ports." },
+    { name: "SCT-013 Clip-On Current Clamp", short: "Snaps around the outside of one insulated power wire (like a clothespin) to read 30A, 50A, or 100A safely without cutting 220V wires.", why: "Why chosen over ACS712: Keeps dangerous 220V mains completely isolated from the circuit board and safely handles heavy household loads." },
+    { name: "ADS1115 16-Bit Measurement Chip", short: "Reads tiny analog signals from up to 4 clip-on clamps with sharp, steady precision.", why: "Why chosen over ESP32's built-in ADC: Much cleaner, low-noise readings for catching small 0.50 A theft gaps, and up to 4 chips share two I2C wires for 16 houses." },
+    { name: "433 MHz Radio (HC-12 / LoRa SX1278)", short: "Long-range wireless walkie-talkie linking Master and Slaves up to ~500 m+ outdoors with zero internet needed (auto-detected at boot).", why: "Why chosen over Wi-Fi or per-house SIMs: Homeowners cannot shut it off by unplugging their router, zero monthly per-house SIM fee, and strong wall penetration." },
+    { name: "4G LTE Cellular Modem", short: "Uses an ordinary prepaid SIM card inside Master to automatically text the electric company during theft or tamper alerts.", why: "Why chosen over 2G SIM800L: Older 2G/3G networks are being shut down nationwide; 4G LTE guarantees modern, reliable SMS delivery." },
+    { name: "Battery-Backed Real-Time Clock", short: "Uses a CR2032 coin battery so every saved theft log keeps the exact date and time even after long blackouts.", why: "Why needed offline: Outdoor street poles have no internet NTP clock — accurate timestamps make exported Excel logs solid legal/audit proof." },
+    { name: "Isolated 5V Power Supply + Fuses", short: "Safely converts 220V AC to steady 5V DC (5V 4A on Master, compact 5V on Slave) with inline fuse protection.", why: "Why heavy-duty 4A on Master: Absorbs brief 2A 4G LTE SMS transmission bursts cleanly without ever restarting the ESP-32S." }
   ];
-
   const modGrid = $("modulesGrid");
   MODULES.forEach(function (m) {
     const card = document.createElement("div");
@@ -644,36 +733,61 @@
     modGrid.appendChild(card);
   });
 
-  // CT Clamp Single vs Both Wires Lab
+  // CT Clamp Single vs Both Wires Lab (with magnetic field rings)
   function setCtLab(both) {
     const nw = $("ctNeutralWire");
     const nt = $("ctNeutralTxt");
+    const nf = $("ctFieldNeut");
     const rd = $("ctReadoutTxt");
     const ex = $("ctLabExplain");
     if (both) {
-      nw.setAttribute("y1", "96");
-      nw.setAttribute("y2", "96");
-      nt.setAttribute("y", "114");
+      nw.setAttribute("y1", "98");
+      nw.setAttribute("y2", "98");
+      nf.setAttribute("cy", "98");
+      nf.setAttribute("opacity", "1");
+      nf.setAttribute("class", "flow-line");
+      nt.setAttribute("y", "117");
       nt.textContent = "NEUTRAL (← -4.00 A · INSIDE!)";
       rd.textContent = "Reads: 0.00 A";
       rd.setAttribute("fill", "#f87171");
-      ex.innerHTML = "<strong>CANCELED TO 0.00 A!</strong> Live carries <code>+4.00 A</code> going into the house and Neutral carries <code>-4.00 A</code> returning — their magnetic fields are equal and opposite, canceling out to <strong>0.00 A</strong>!";
+      ex.innerHTML = "<strong>MAGNETIC FIELDS CANCEL TO 0.00 A!</strong> Live carries <code>+4.00 A</code> into the house and Neutral returns <code>-4.00 A</code> — their equal and opposite magnetic fields cancel out inside the iron core!";
     } else {
-      nw.setAttribute("y1", "138");
-      nw.setAttribute("y2", "138");
-      nt.setAttribute("y", "152");
+      nw.setAttribute("y1", "142");
+      nw.setAttribute("y2", "142");
+      nf.setAttribute("cy", "142");
+      nf.setAttribute("opacity", "0.35");
+      nf.removeAttribute("class");
+      nt.setAttribute("y", "158");
       nt.textContent = "NEUTRAL (← -4.00 A · OUTSIDE)";
       rd.textContent = "Reads: 4.00 A";
       rd.setAttribute("fill", "#34d399");
-      ex.innerHTML = "<strong>CORRECT — Reads 4.00 A!</strong> Clamping ONLY the Red Live wire with the <code>K → L</code> arrow facing the house reads the full current cleanly without cutting insulation.";
+      ex.innerHTML = "<strong>CORRECT — Reads 4.00 A!</strong> Clamping ONLY the Red Live wire with the <code>K → L</code> arrow facing the house captures the full magnetic flux cleanly without cutting 220V insulation.";
     }
   }
   $("btnCtSingle").addEventListener("click", function () { setCtLab(false); });
   $("btnCtBoth").addEventListener("click", function () { setCtLab(true); });
 
   // =========================================================================
-  // 5. SECTION 5 — SAFETY CHECKLIST & 4-SCENARIO BENCH DEMO SCRIPT
+  // 5. MODULE 5 — PLACEMENT QUIZ, SAFETY CHECKLIST & DEMO CUE CARDS
   // =========================================================================
+  const PLACE_INFO = {
+    "before-meter": { ok: false, txt: "<strong>Incorrect (Before kWh Meter):</strong> If Slave sits before the billing meter, an illegal jumper tapped right before the meter would ALSO pass through Slave — defeating theft detection!" },
+    "after-meter": { ok: true, txt: "<strong>Correct! Meter Output — Strictly BEFORE House Breaker:</strong> Measures only billed electricity leaving the kWh meter while staying locked away from the homeowner — flipping off the house breaker still keeps Slave powered on reading 0.00 A (NORMAL)!" },
+    "after-breaker": { ok: false, txt: "<strong>Incorrect (After Main Breaker):</strong> If Slave sits after the customer's main breaker, simply flipping their house breaker off would cut power to Slave and look like an outage or tamper!" },
+    "wall-outlet": { ok: false, txt: "<strong>Incorrect (Wall Outlet):</strong> A single room outlet only sees one branch circuit instead of the entire house load, and anyone could unplug it easily." }
+  };
+  document.querySelectorAll(".place-btn").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const z = btn.getAttribute("data-zone");
+      const info = PLACE_INFO[z];
+      document.querySelectorAll(".place-btn").forEach(function (x) { x.classList.remove("ok", "bad"); });
+      btn.classList.add(info.ok ? "ok" : "bad");
+      const fb = $("placeFeedback");
+      fb.innerHTML = info.txt;
+      fb.style.borderColor = info.ok ? "#10b981" : "#ef4444";
+    });
+  });
+
   const safetyInputs = Array.from(document.querySelectorAll("#safetyChecklist input[type='checkbox']"));
   function updateSafety() {
     let n = 0;
@@ -694,7 +808,8 @@
         "Confirm 220V bench wiring is safe and both Master & Slave boxes are powered ON.",
         "Plug a light bulb or electric fan into the <strong>House Load</strong> outlet located <em>after</em> the kWh meter.",
         "Open the live Web Portal Overview tab: verify <strong>Pole (A)</strong> and <strong>House (A)</strong> match closely (difference &lt; 0.50 A) and status stays green <strong>NORMAL</strong>."
-      ]
+      ],
+      cue: '"As you can see on the dashboard, electricity leaving the pole matches electricity entering the house meter within our 0.50 A tolerance, so GridGuard stays safely Normal."'
     },
     theft: {
       pill: '<span class="pill pill-err">Expected: THEFT ALERT (Red + Buzzer + SMS)</span>',
@@ -702,15 +817,17 @@
         "Keep the normal House Load running after the kWh meter.",
         "Plug a second appliance (fan or bulb &gt; 0.50 A) into the <strong>Illegal Tap Test Point</strong> wired <em>before</em> the kWh meter.",
         "Watch <strong>Pole (A)</strong> jump while <strong>House (A)</strong> stays low — after ~10 seconds confirmation, status flips red <strong>THEFT ALERT</strong>, buzzer alarms, Event Log saves proof, and 4G SMS sends."
-      ]
+      ],
+      cue: '"Now we simulate an illegal jumper before the meter. Notice Pole jumps while House stays low — GridGuard waits ~10 seconds to ignore brief startups, then alarms, logs proof, and sends a 4G SMS."'
     },
     tamper: {
       pill: '<span class="pill pill-err">Expected: TAMPER ALERT (Red + Buzzer + SMS)</span>',
       steps: [
         "Turn on a House Load (&gt; 0.30 A) so current is visibly flowing from the street pole.",
-        "Switch OFF or unplug the <strong>Slave Box</strong> (e.g. <code>MTR-0001</code>) to simulate customer tampering.",
+        "Switch OFF or unplug the <strong>Slave Box</strong> (<code>MTR-0001</code>) to simulate customer tampering.",
         "Master sees electricity still flowing on the pole wire with no wireless reply and raises an immediate red <strong>TAMPER ALERT</strong> + SMS!"
-      ]
+      ],
+      cue: '"What if a homeowner tries to defeat the system by unplugging or blocking the Slave box? Because the pole still sees load flowing with no reply, Master catches it immediately as a Tamper Alert."'
     },
     offline: {
       pill: '<span class="pill pill-muted">Expected: OFFLINE (Gray, Zero False Alarm)</span>',
@@ -718,17 +835,17 @@
         "Cut the <strong>incoming service supply</strong> feeding that house line so power genuinely drops to 0.00 A.",
         "Both the house load and Slave box lose power completely.",
         "Watch Master mark the house cleanly gray <strong>OFFLINE</strong> with quiet buzzer and zero SMS spam."
-      ]
+      ],
+      cue: '"During a real brownout or utility disconnection, Pole current drops to 0.00 A too. GridGuard checks both sides together and cleanly marks it Offline with zero false alarms or wasted SMS load."'
     }
   };
-
   function renderDemoScript(key) {
     const d = DEMO_SCRIPTS[key] || DEMO_SCRIPTS.normal;
-    document.querySelectorAll(".demo-tab").forEach(function (b) {
-      b.classList.toggle("active", b.getAttribute("data-demo") === key);
-    });
-    $("demoScriptBody").innerHTML = d.pill + '<ol class="demo-steps">' +
-      d.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ol>";
+    document.querySelectorAll(".demo-tab").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-demo") === key); });
+    $("demoScriptBody").innerHTML =
+      d.pill +
+      '<ol class="demo-steps">' + d.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ol>" +
+      '<div class="presenter-cue"><strong>What to Say to Panelists:</strong> ' + d.cue + "</div>";
   }
   document.querySelectorAll(".demo-tab").forEach(function (b) {
     b.addEventListener("click", function () { renderDemoScript(b.getAttribute("data-demo")); });
@@ -736,7 +853,7 @@
   renderDemoScript("normal");
 
   // =========================================================================
-  // 6. SECTION 6 — ACTUAL LIVE EMBEDDED WEB PORTAL CONTROLLER
+  // 6. MODULE 6 — LIVE EMBEDDED WEB PORTAL CONTROLLER & MISSIONS
   // =========================================================================
   const portalFrame = $("portalFrame");
   const portalShell = $("portalShell");
@@ -767,12 +884,20 @@
     }
   }
 
+  function setTourHighlight(tab) {
+    document.querySelectorAll(".tour-pill").forEach(function (x) {
+      x.classList.toggle("active", x.getAttribute("data-tab") === tab);
+    });
+    $("portalTourTip").innerHTML = TOUR_TIPS[tab] || "";
+  }
+
   document.querySelectorAll(".js-portal-sc").forEach(function (btn) {
     btn.addEventListener("click", function () {
       const sc = btn.getAttribute("data-sc");
       ensurePortalDashboard(function () {
         sendPortalCmd({ action: "scenario", value: sc });
         sendPortalCmd({ action: "switchTab", tab: "dashboard" });
+        setTourHighlight("dashboard");
       });
     });
   });
@@ -784,6 +909,7 @@
       ensurePortalDashboard(function () {
         sendPortalCmd({ action: "scenario", value: sc });
         sendPortalCmd({ action: "switchTab", tab: "dashboard" });
+        setTourHighlight("dashboard");
       });
     });
   });
@@ -797,64 +923,80 @@
         payload: { poleAmps: s.poleSees, houseAmps: s.houseSees, offline: !s.slaveOnline, threshold: s.thresh }
       });
       sendPortalCmd({ action: "switchTab", tab: "dashboard" });
+      setTourHighlight("dashboard");
     });
   });
 
-  btnPortalExp.addEventListener("click", function () {
-    ensurePortalDashboard(function () {
-      sendPortalCmd({ action: "cycleExpansion" });
+  // Guided Hands-On Portal Missions
+  document.querySelectorAll(".js-mission").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const m = btn.getAttribute("data-m");
+      if (m === "theft-log") {
+        ensurePortalDashboard(function () {
+          sendPortalCmd({ action: "scenario", value: "theft" });
+          sendPortalCmd({ action: "switchTab", tab: "logs" });
+          setTourHighlight("logs");
+          $("portalTourTip").innerHTML = "<strong>Mission 1 Active:</strong> Illegal Tap triggered on <code>MTR-0002</code>! See the fresh timestamped <code>THEFT ALERT</code> row below — try clicking <code>Export Excel</code>!";
+        });
+      } else if (m === "expand-hw") {
+        ensurePortalDashboard(function () {
+          sendPortalCmd({ action: "cycleExpansion" });
+          sendPortalCmd({ action: "switchTab", tab: "settings" });
+          setTourHighlight("settings");
+          $("portalTourTip").innerHTML = "<strong>Mission 2 Active:</strong> Added an Expansion Board! Click <code>Check Hardware</code> below to scan connected sensor banks (Lines 1–16).";
+        });
+      } else if (m === "cal-meter") {
+        ensurePortalDashboard(function () {
+          sendPortalCmd({ action: "switchTab", tab: "customers" });
+          setTourHighlight("customers");
+          $("portalTourTip").innerHTML = "<strong>Mission 3 Active:</strong> Click <code>Cal</code> next to any house below to test live clamp-meter calibration, or click <code>+ Add Customer</code>!";
+        });
+      } else if (m === "test-login") {
+        portalFrame.setAttribute("src", "portal/login.html");
+        btnPortalLogin.classList.add("active");
+        btnPortalDash.classList.remove("active");
+        $("portalTourTip").innerHTML = "<strong>Mission 4 Active:</strong> Sign in with <code>admin</code> / <code>admin1234</code> — or enter a wrong password 5 times to watch the security lockout timer!";
+      }
     });
   });
 
-  btnPortalRf.addEventListener("click", function () {
-    ensurePortalDashboard(function () {
-      sendPortalCmd({ action: "toggleRadio" });
-    });
-  });
-
+  btnPortalExp.addEventListener("click", function () { ensurePortalDashboard(function () { sendPortalCmd({ action: "cycleExpansion" }); }); });
+  btnPortalRf.addEventListener("click", function () { ensurePortalDashboard(function () { sendPortalCmd({ action: "toggleRadio" }); }); });
   btnPortalDash.addEventListener("click", function () {
     portalFrame.setAttribute("src", "portal/index.html");
     btnPortalDash.classList.add("active");
     btnPortalLogin.classList.remove("active");
   });
-
   btnPortalLogin.addEventListener("click", function () {
     portalFrame.setAttribute("src", "portal/login.html");
     btnPortalLogin.classList.add("active");
     btnPortalDash.classList.remove("active");
   });
-
   btnPortalPhone.addEventListener("click", function () {
     const on = portalShell.classList.toggle("phone-mode");
     btnPortalPhone.classList.toggle("active", on);
-    btnPortalPhone.textContent = on ? "💻 Desktop Preview" : "📱 Phone Preview";
+    btnPortalPhone.textContent = on ? "Desktop Preview" : "Phone Preview";
   });
-
   $("btnPortalReset").addEventListener("click", function () {
     ensurePortalDashboard(function () {
       sendPortalCmd({ action: "reset" });
       sendPortalCmd({ action: "switchTab", tab: "dashboard" });
+      setTourHighlight("dashboard");
     });
   });
 
   const TOUR_TIPS = {
-    dashboard: "<strong>Try this:</strong> Watch live Pole vs House Amps update every 2s, click any <code>?</code> info icon, or trigger <em>⚡ Illegal Tap</em> above!",
+    dashboard: "<strong>Try this:</strong> Watch live Pole vs House Amps update every 2s, click any <code>?</code> info icon, or click <em>Illegal Tap</em> above!",
     customers: "<strong>Try this:</strong> Click <code>+ Add Customer</code> to assign a new house line, or click <code>Cal</code> on any row to open the live Clamp-Meter Calibration modal!",
-    settings: "<strong>Try this:</strong> Click <code>🧩 Boards</code> above to stack Expansion Add-Ons, then click <code>Check Hardware</code>, <code>Send Test Text</code>, or <code>Sync Clock to Device</code>!",
+    settings: "<strong>Try this:</strong> Click <code>Boards</code> above to stack Expansion Add-Ons, then click <code>Check Hardware</code>, <code>Send Test Text</code>, or <code>Sync Clock to Device</code>!",
     logs: "<strong>Try this:</strong> Every simulated theft or tamper adds a dated proof row here — click <code>Export Excel</code> or <code>Export CSV</code> to download a real report!",
     security: "<strong>Try this:</strong> Switch Wi-Fi Mode to <em>Auto-Off Timer</em>, enable <em>Remote Wi-Fi by text message</em>, or test typing <code>CONFIRM</code> to save security policies!"
   };
-
   document.querySelectorAll(".js-tour").forEach(function (btn) {
     btn.addEventListener("click", function () {
       const tab = btn.getAttribute("data-tab");
-      document.querySelectorAll(".tour-pill").forEach(function (x) {
-        x.classList.toggle("active", x === btn);
-      });
-      $("portalTourTip").innerHTML = TOUR_TIPS[tab] || "";
-      ensurePortalDashboard(function () {
-        sendPortalCmd({ action: "switchTab", tab: tab });
-      });
+      setTourHighlight(tab);
+      ensurePortalDashboard(function () { sendPortalCmd({ action: "switchTab", tab: tab }); });
     });
   });
 
@@ -864,8 +1006,8 @@
     document.querySelectorAll(".js-portal-sc").forEach(function (b) {
       b.classList.toggle("active", b.getAttribute("data-sc") === d.scenario);
     });
-    btnPortalExp.textContent = "🧩 Boards: " + d.adsChips + "/4 (" + (d.adsChips * 4) + " Lines)";
-    btnPortalRf.textContent = "📡 RF: " + d.rfType;
+    btnPortalExp.textContent = "Boards: " + d.adsChips + "/4 (" + (d.adsChips * 4) + " Lines)";
+    btnPortalRf.textContent = "RF: " + d.rfType;
     if (d.page === "login") {
       btnPortalLogin.classList.add("active");
       btnPortalDash.classList.remove("active");
@@ -876,167 +1018,114 @@
   });
 
   // =========================================================================
-  // 7. SECTION 7 — INTERACTIVE TROUBLESHOOTING DIAGNOSTIC HELPER
+  // 7. MODULE 7 — SEARCHABLE TROUBLESHOOTING HELPER WITH LAB LINKS
   // =========================================================================
   const TROUBLESHOOT = [
-    {
-      symptom: "Sensor reads 0.00 A even when appliances are ON",
-      cause: "Both the Red Live wire AND Blue Neutral wire are inside the same CT clamp, so their equal and opposite magnetic fields cancel out to 0.00 A.",
-      fix: "Switch OFF 220V AC, open the CT clamp, and re-clamp around ONLY the Red Live wire with the K -> L arrow pointing toward the house."
-    },
-    {
-      symptom: "GridGuard-Pole01 Wi-Fi network is missing",
-      cause: "Field power-saving Wi-Fi Auto-Off Timer put the local Wi-Fi AP to sleep to save power and block unauthorized passersby.",
-      fix: "Press the Master wake button briefly inside the pole enclosure (or text AP ON <PIN> from the registered alert mobile number if remote SMS wake is enabled)."
-    },
-    {
-      symptom: "House shows TAMPER ALERT immediately",
-      cause: "Wrong Meter ID (e.g. MTR-0001), mismatched 433 MHz radio channel, Slave box turned off, or missing 433 MHz antenna.",
-      fix: "Verify the Slave Meter ID and RF Channel (Channel 1 default) match Customer Meters and Settings in Master, and confirm Slave power & antenna connections."
-    },
-    {
-      symptom: "4G SMS alert fails to send",
-      cause: "SIM card still has a PIN lock, zero prepaid SMS load, weak cellular signal, or Master is powered only from weak USB.",
-      fix: "Remove SIM PIN lock on a phone first, confirm SMS load, power Master from its 5V 4A supply, and tap Send Test Text under Settings."
-    },
-    {
-      symptom: "Expansion add-on lines show disabled / not installed",
-      cause: "Two stacked Expansion add-ons share the same bank address jumper, or no bank jumper is installed.",
-      fix: "Verify each stacked add-on uses one unique bank setting (Lines 5–8, 9–12, or 13–16), then tap Check Hardware in Settings."
-    },
-    {
-      symptom: "Forgot admin login password",
-      cause: "Custom admin password was changed and forgotten.",
-      fix: "Hold the Master service/reset button down for 5+ seconds to restore default credentials (admin / admin1234), unless physical reset lock was enabled under Access Security."
-    }
+    { tag: "Sensor", symptom: "Sensor reads 0.00 A even when appliances are ON", cause: "Both the Red Live wire AND Blue Neutral wire are inside the same CT clamp, so their equal and opposite magnetic fields cancel out to 0.00 A.", fix: "Switch OFF 220V AC, open the CT clamp, and re-clamp around ONLY the Red Live wire with the K -> L arrow pointing toward the house.", labView: "sec-4", labLabel: "See CT Clamp Physics Lab →" },
+    { tag: "Wi-Fi", symptom: "GridGuard-Pole01 Wi-Fi network is missing", cause: "Field power-saving Wi-Fi Auto-Off Timer put the local Wi-Fi AP to sleep to save power and block unauthorized passersby.", fix: "Press the Master wake button briefly inside the pole enclosure (or text AP ON <PIN> from the registered alert mobile number if remote SMS wake is enabled).", labView: "sec-6", labLabel: "Inspect Access Security in Portal →" },
+    { tag: "433 MHz", symptom: "House shows TAMPER ALERT immediately", cause: "Wrong Meter ID (e.g. MTR-0001), mismatched 433 MHz radio channel, Slave box turned off, or missing 433 MHz antenna.", fix: "Verify the Slave Meter ID and RF Channel (Channel 1 default) match Customer Meters and Settings in Master, and confirm Slave power & antenna connections.", labView: "sec-2", labLabel: "Open 433 MHz Security Lab →" },
+    { tag: "4G SMS", symptom: "4G SMS alert fails to send", cause: "SIM card still has a PIN lock, zero prepaid SMS load, weak cellular signal, or Master is powered only from weak USB.", fix: "Remove SIM PIN lock on a phone first, confirm SMS load, power Master from its 5V 4A supply, and tap Send Test Text under Settings.", labView: "sec-6", labLabel: "Try Send Test Text in Portal →" },
+    { tag: "Expansion", symptom: "Expansion add-on lines show disabled / not installed", cause: "Two stacked Expansion add-ons share the same bank address jumper, or no bank jumper is installed.", fix: "Verify each stacked add-on uses one unique bank setting (Lines 5–8, 9–12, or 13–16), then tap Check Hardware in Settings.", labView: "sec-4", labLabel: "Open Expansion Stacker →" },
+    { tag: "Password", symptom: "Forgot admin login password", cause: "Custom admin password was changed and forgotten.", fix: "Hold the Master service/reset button down for 5+ seconds to restore default credentials (admin / admin1234), unless physical reset lock was enabled under Access Security.", labView: "sec-6", labLabel: "Test Login Screen in Portal →" }
   ];
 
-  function renderTroubleshoot(idx) {
+  let activeTsIdx = 0;
+  function renderTsDetail(idx) {
+    activeTsIdx = idx;
     const item = TROUBLESHOOT[idx] || TROUBLESHOOT[0];
-    document.querySelectorAll(".ts-btn").forEach(function (b, i) {
-      b.classList.toggle("active", i === idx);
+    document.querySelectorAll(".ts-btn").forEach(function (b) {
+      b.classList.toggle("active", Number(b.getAttribute("data-ts-idx")) === idx);
     });
     $("tsResult").innerHTML =
-      '<span class="pill pill-warn" style="margin-bottom:10px;">Diagnostic Match #' + (idx + 1) + "</span>" +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span class="pill pill-warn">' + item.tag + ' Issue</span><span class="mono" style="font-size:.78rem;color:var(--text-soft);">Diagnostic #' + (idx + 1) + "</span></div>" +
       "<h3>" + item.symptom + "</h3>" +
       '<div class="ts-block"><strong>Likely Cause</strong>' + item.cause + "</div>" +
-      '<div class="ts-block" style="border-color:#a7f3d0;background:var(--green-soft);"><strong>Easy Step-by-Step Fix</strong>' + item.fix + "</div>";
+      '<div class="ts-block" style="border-color:#a7f3d0;background:var(--green-soft);"><strong>Step-by-Step Fix</strong>' + item.fix + "</div>" +
+      '<a class="btn btn-primary btn-sm js-nav-link" href="#' + (VIEWS.find(function (v) { return v.id === item.labView; }).hash) + '" data-view="' + item.labView + '">' + item.labLabel + "</a>";
   }
 
-  const tsList = $("tsList");
-  TROUBLESHOOT.forEach(function (item, idx) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "ts-btn";
-    b.textContent = (idx + 1) + ". " + item.symptom;
-    b.addEventListener("click", function () { renderTroubleshoot(idx); });
-    tsList.appendChild(b);
-  });
-  renderTroubleshoot(0);
+  function renderTsList(query) {
+    const q = String(query || "").trim().toLowerCase();
+    const wrap = $("tsList");
+    wrap.innerHTML = "";
+    let firstMatch = -1;
+    TROUBLESHOOT.forEach(function (item, idx) {
+      if (q && (item.symptom + " " + item.cause + " " + item.fix + " " + item.tag).toLowerCase().indexOf(q) < 0) return;
+      if (firstMatch < 0) firstMatch = idx;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "ts-btn" + (idx === activeTsIdx ? " active" : "");
+      b.setAttribute("data-ts-idx", String(idx));
+      b.innerHTML = '<span>' + (idx + 1) + ". " + item.symptom + '</span><span class="pill pill-muted" style="font-size:.66rem;padding:2px 7px;">' + item.tag + "</span>";
+      b.addEventListener("click", function () { renderTsDetail(idx); });
+      wrap.appendChild(b);
+    });
+    if (firstMatch < 0) {
+      wrap.innerHTML = '<div style="padding:14px;color:var(--text-soft);font-size:.86rem;">No troubleshooting items match that filter.</div>';
+    } else if (!wrap.querySelector(".ts-btn.active")) {
+      renderTsDetail(firstMatch);
+    }
+  }
+  $("tsSearch").addEventListener("input", function (e) { renderTsList(e.target.value); });
+  renderTsList("");
+  renderTsDetail(0);
 
   // =========================================================================
-  // 8. SECTION 8 — STUDY DEFENSE Q&A COACH (ALL 20 PANELIST QUESTIONS)
+  // 8. MODULE 8 — STUDY DEFENSE Q&A + FLASHCARDS + MOCK PANELIST QUIZ + PRINT
   // =========================================================================
   const QA_DATA = [
+    { id: 1, cat: "A", catName: "A. Detection & Electrical Changes", q: "Q1. What happens during sudden power spikes, like when a refrigerator, air conditioner, or water pump turns on? Will that cause a false alarm?", a: "<p><strong>No — three smart checks stop appliance startups from causing false alarms:</strong></p><ol><li><strong>Both sensors see the startup together:</strong> A fridge or motor inside the house pulls the same startup surge through both the Pole wire and the House meter wire, so the <em>difference</em> stays almost zero.</li><li><strong>Smooth averaging:</strong> Each sensor takes a steady average reading instead of reacting to one split-second jump.</li><li><strong>Wait-and-confirm timer (~10 seconds):</strong> GridGuard waits for missing power to persist across several consecutive checks (~10 seconds) before alarming, logging, or texting.</li></ol>" },
+    { id: 2, cat: "A", catName: "A. Detection & Electrical Changes", q: "Q2. Won't small differences from long wires or sensor tolerance trigger false alarms?", a: "<p><strong>No — GridGuard has built-in wiggle room and easy on-screen matching:</strong></p><ul><li><strong>Ignores tiny idle hum:</strong> Background electrical hum when appliances are off is automatically clamped to <code>0.00 A</code>.</li><li><strong>Safe allowance (0.50 A default):</strong> Harmless tiny differences stay green <strong>NORMAL</strong> until more than <code>0.50 A</code> goes missing, adjustable per house in the portal.</li><li><strong>Easy matching (Cal):</strong> Technicians can calibrate sensors against a handheld clamp meter directly inside <strong>Customer Meters</strong> without touching code.</li></ul>" },
+    { id: 3, cat: "A", catName: "A. Detection & Electrical Changes", q: "Q3. What if a homeowner tries to trick the system by flipping off their house breaker or unplugging/breaking the Slave box?", a: "<p><strong>GridGuard catches both tricks:</strong></p><ul><li><strong>Installed strictly before the house breaker:</strong> The Slave clamp and sealed Slave box sit right at the electric meter's outgoing wire — locked away from the homeowner — so flipping off the house breaker keeps Slave powered on reporting <code>0.00 A</code> (<strong>NORMAL</strong>).</li><li><strong>Caught if unplugged while power flows:</strong> If someone cuts power to or breaks the Slave box while current (<code>&gt; 0.30 A</code>) still flows from the pole, Master triggers a red <strong>TAMPER ALERT</strong>, logs it, and sends an SMS!</li></ul>" },
+    { id: 4, cat: "A", catName: "A. Detection & Electrical Changes", q: "Q4. How does GridGuard know the difference between a real brownout/blackout and someone tampering with the Slave box?", a: "<p>It checks <strong>both sides together</strong>:</p><ul><li><strong>Slave silent + Electricity still flowing at Pole (&gt; 0.30 A):</strong> Someone unplugged, cut, or blocked the Slave box while using power → <strong>TAMPER ALERT (Red) + SMS Alert</strong>.</li><li><strong>Slave silent + Zero electricity at Pole (0.00 A):</strong> Real blackout or utility disconnect → <strong>OFFLINE (Gray)</strong> with <strong>zero false alarm</strong> and zero wasted SMS load.</li></ul>" },
+    { id: 5, cat: "A", catName: "A. Detection & Electrical Changes", q: "Q5. What if someone plugs in an appliance or taps wire after their electric meter (for example, inside their living room)?", a: "<p>Electricity that already passed through the kWh meter is <strong>already counted on the customer's monthly electric bill</strong>. Electricity theft (\"jumper\" / illegal tapping) happens when someone taps wires <strong>between the street pole and the billing meter</strong> so power bypasses the meter — and that is what GridGuard watches continuously.</p>" },
+    { id: 6, cat: "B", catName: "B. Hardware Choices", q: "Q6. Why use an ESP-32S instead of an Arduino Uno or Arduino Nano?", a: "<p><strong>An Arduino Uno isn't strong enough to do all of GridGuard's jobs at once:</strong></p><ul><li><strong>Two brains working side-by-side:</strong> Dual cores run continuous theft detection &amp; radio on one side while serving the Wi-Fi portal, 4G SMS, and clock on the other.</li><li><strong>Built-in Wi-Fi and flash storage:</strong> Hosts the entire offline website, customer list, and theft history with no external shields or SD cards.</li><li><strong>Extra hardware serial ports:</strong> Talks cleanly to both the wireless radio and 4G LTE modem while keeping USB free.</li></ul>" },
+    { id: 7, cat: "B", catName: "B. Hardware Choices", q: "Q7. Why add the external ADS1115 measurement chip instead of plugging sensors straight into the ESP32?", a: "<ul><li><strong>Much steadier, clearer readings:</strong> ESP32's built-in ADC is noisier and less linear, making small <code>0.50 A</code> gaps harder to measure reliably. The 16-bit <strong>ADS1115</strong> delivers sharp, steady readings.</li><li><strong>Easy growth:</strong> Four ADS1115 chips share the same two I2C wires, scaling Master smoothly from <strong>4 up to 16 houses</strong>.</li></ul>" },
+    { id: 8, cat: "B", catName: "B. Hardware Choices", q: "Q8. Why use clip-on SCT-013 clamps instead of cut-and-splice current sensors like the ACS712?", a: "<ul><li><strong>Safe without cutting wires:</strong> ACS712 requires cutting live 220V wires and sending full mains current through the PCB. <strong>SCT-013 clamps</strong> snap safely around insulated wire, keeping dangerous 220V fully isolated from the board.</li><li><strong>Handles heavy home loads:</strong> Measures <code>30 A</code>, <code>50 A</code>, or <code>100 A</code> lines safely without overheating.</li></ul>" },
+    { id: 9, cat: "B", catName: "B. Hardware Choices", q: "Q9. Why use a 4G LTE modem instead of older, cheaper 2G text modules like the SIM800L?", a: "<p>Many mobile networks have already shut down or phased out old <strong>2G and 3G signals</strong> (which SIM800L depends on). Using a <strong>4G LTE</strong> modem guarantees reliable, modern SMS delivery with an ordinary prepaid SIM card.</p>" },
+    { id: 10, cat: "B", catName: "B. Hardware Choices", q: "Q10. Why add a separate Real-Time Clock with a coin battery when the unit already has Wi-Fi and 4G?", a: "<p>Because <strong>GridGuard operates completely offline outdoors</strong> without relying on internet time servers. The CR2032 battery-backed watch chip keeps exact date and time for years — even through blackouts — so exported Excel reports always show accurate proof.</p>" },
+    { id: 11, cat: "B", catName: "B. Hardware Choices", q: "Q11. How do the boxes survive rain, outdoor heat, and electrical surges safely?", a: "<ul><li><strong>Sealed rainproof boxes:</strong> Both Master and Slave sit inside IP65 weatherproof ABS enclosures with clean external sensor plugs.</li><li><strong>Safe power conversion &amp; fuses:</strong> Master uses a sturdy <code>5V 4A</code> power supply (handling 4G SMS bursts without rebooting) and each Slave uses a compact isolated <code>5V</code> module, each protected by inline fuses.</li></ul>" },
+    { id: 12, cat: "C", catName: "C. Wireless & Security", q: "Q12. Why use 433 MHz wireless radio (HC-12 or LoRa SX1278) between the Pole and Houses instead of Wi-Fi, Bluetooth, or SIM cards in every Slave box?", a: "<ul><li><strong>Cannot be turned off by the homeowner:</strong> Unplugging a home Wi-Fi router cannot interrupt monitoring.</li><li><strong>Zero monthly cost per house:</strong> Only the Master box needs one SIM card; all Slave boxes communicate free over <code>433 MHz</code> (supporting either <code>HC-12</code> or <code>LoRa SX1278</code>, auto-detected at boot).</li><li><strong>Stronger outdoor reach:</strong> Reaches ~500 m+ outdoors and penetrates concrete walls and metal meter boxes far better than Wi-Fi or Bluetooth.</li></ul>" },
+    { id: 13, cat: "C", catName: "C. Wireless & Security", q: "Q13. Can a clever person hack, fake, or copy-and-replay the 433 MHz wireless signal from their house?", a: "<p><strong>No — every radio check-in has two locks, plus a backup trap:</strong></p><ol><li><strong>Secret password stamp (HMAC):</strong> Every message carries a cryptographic stamp built from a shared secret key — fake packets are ignored immediately.</li><li><strong>One-time check number (Nonce):</strong> Master sends a fresh, changing number with every poll, so recording and replaying an old \"Normal\" reply is rejected instantly.</li><li><strong>Jamming trap:</strong> Trying to jam 433 MHz while pole load flows (&gt; 0.30 A) triggers a <strong>TAMPER ALERT</strong> automatically.</li></ol>" },
+    { id: 14, cat: "C", catName: "C. Wireless & Security", q: "Q14. Won't multiple Slave boxes talk at the same time on the same radio channel and scramble each other?", a: "<p><strong>No — Master runs a strict roll call:</strong> Slaves <strong>never speak unless spoken to</strong>. Master polls one house Meter ID at a time with a brief pause between houses, and only that single Slave replies — preventing collisions even with 16 houses.</p>" },
+    { id: 15, cat: "C", catName: "C. Wireless & Security", q: "Q15. How do you stop text-alert spamming (draining SIM load) and keep neighbors out of the Master's Wi-Fi dashboard?", a: "<ul><li><strong>No SMS flooding:</strong> A <code>5-minute</code> cooldown timer per house prevents repeated alert texts for the same ongoing incident.</li><li><strong>Locked-down Wi-Fi portal:</strong> Outdoor units keep Wi-Fi OFF by default until woken by the locked cabinet button or authorized SMS Wake PIN; 5 failed logins trigger a 5-minute lockout, only 1 session is allowed at a time, and SSID can be hidden.</li></ul>" },
+    { id: 16, cat: "D", catName: "D. Reliability & Maintenance", q: "Q16. What happens if power completely goes out at the street pole? Are saved names, passwords, and theft history erased?", a: "<p><strong>No:</strong> Customer lists, alert limits, passwords, and saved theft history live in <strong>permanent non-volatile flash memory</strong> inside the chip so nothing is lost during blackouts, while the coin battery keeps the clock running accurately.</p>" },
+    { id: 17, cat: "D", catName: "D. Reliability & Maintenance", q: "Q17. Can one pole handle more than 4 houses, and can field staff check it without bringing a laptop?", a: "<ul><li><strong>Easy growth:</strong> Adding up to <strong>3 Expansion Add-Ons</strong> scales one Master smoothly from 4 → 8 → 12 → 16 houses automatically.</li><li><strong>Phone-friendly maintenance:</strong> Any lineman can open <code>http://mngt-gridguard.com</code> on a phone to view live Amps, click <strong>Check Hardware</strong>, calibrate with <strong>Cal</strong>, sync the clock, test 4G SMS, and export Excel proof reports on-site.</li></ul>" },
+    { id: 18, cat: "E", catName: "E. Real-World Limits & Future Upgrades", q: "Q18. Why doesn't GridGuard automatically cut off power to a thief's house the moment theft is detected?", a: "<p><strong>By design, automatic remote cutoffs carry serious safety, medical, and legal risks</strong> — cutting electricity to a home with medical equipment during a glitch or before physical inspection puts the utility at risk. GridGuard delivers reliable detection, dated proof logs, and instant alerts so trained linemen can inspect safely on-site. <em>(A relay cutoff can be added later if desired.)</em></p>" },
+    { id: 19, cat: "E", catName: "E. Real-World Limits & Future Upgrades", q: "Q19. Why use GridGuard instead of replacing every household's meter with a pricey commercial smart meter?", a: "<p>Replacing every meter across a town is expensive — and smart meters inside houses <strong>still miss illegal jumper wires tapped before the meter</strong> unless the pole line is watched too. GridGuard works alongside existing analog or digital kWh meters at much lower cost with zero monthly home internet fees.</p>" },
+    { id: 20, cat: "E", catName: "E. Real-World Limits & Future Upgrades", q: "Q20. What are the system's current limitations, and what upgrades do you recommend for future researchers?", a: "<ul><li><strong>Current Limits:</strong> Built for standard single-phase 220V residential lines (4–16 houses/pole); requires 4G signal at the pole for SMS (buzzer &amp; logs still work offline); measures Amps to detect bypass tapping alongside existing billing meters.</li><li><strong>Future Upgrades:</strong> Add rechargeable backup battery / solar panel on Master, build a central utility map dashboard aggregating multiple poles, and expand to heavy three-phase commercial buildings.</li></ul>" }
+  ];
+
+  const MCQ_DATA = [
     {
-      id: 1, cat: "A", catName: "A. Detection & Electrical Changes",
-      q: "Q1. What happens during sudden power spikes, like when a refrigerator, air conditioner, or water pump turns on? Will that cause a false alarm?",
-      a: "<p><strong>No — three smart checks stop appliance startups from causing false alarms:</strong></p><ol><li><strong>Both sensors see the startup together:</strong> A fridge or motor inside the house pulls the same startup surge through both the Pole wire and the House meter wire, so the <em>difference</em> stays almost zero.</li><li><strong>Smooth averaging:</strong> Each sensor takes a steady average reading instead of reacting to one split-second jump.</li><li><strong>Wait-and-confirm timer (~10 seconds):</strong> GridGuard waits for missing power to persist across several consecutive checks (~10 seconds) before alarming, logging, or texting.</li></ol>"
+      q: "1. A real brownout cuts incoming utility power to 0.00 A and the Slave box turns off. What does GridGuard report?",
+      opts: ["THEFT ALERT + 4G SMS", "TAMPER ALERT + Buzzer", "OFFLINE (Gray) with zero false alarm and zero SMS spam", "Resets customer database"],
+      ans: 2,
+      exp: "GridGuard checks both sides together: when Pole current is also 0.00 A while Slave is silent, it cleanly marks OFFLINE with no false alarm."
     },
     {
-      id: 2, cat: "A", catName: "A. Detection & Electrical Changes",
-      q: "Q2. Won't small differences from long wires or sensor tolerance trigger false alarms?",
-      a: "<p><strong>No — GridGuard has built-in wiggle room and easy on-screen matching:</strong></p><ul><li><strong>Ignores tiny idle hum:</strong> Background electrical hum when appliances are off is automatically clamped to <code>0.00 A</code>.</li><li><strong>Safe allowance (0.50 A default):</strong> Harmless tiny differences stay green <strong>NORMAL</strong> until more than <code>0.50 A</code> goes missing, adjustable per house in the portal.</li><li><strong>Easy matching (Cal):</strong> Technicians can calibrate sensors against a handheld clamp meter directly inside <strong>Customer Meters</strong> without touching code.</li></ul>"
+      q: "2. Where MUST the sealed Slave box and Slave CT clamp be installed?",
+      opts: ["Before the kWh billing meter", "Right at the kWh meter output — strictly BEFORE the homeowner's main breaker", "After the homeowner's main breaker", "On a bedroom outlet"],
+      ans: 1,
+      exp: "Installing strictly after the kWh meter and BEFORE the customer's main breaker ensures flipping off the house breaker still keeps Slave powered reporting 0.00 A (NORMAL)."
     },
     {
-      id: 3, cat: "A", catName: "A. Detection & Electrical Changes",
-      q: "Q3. What if a homeowner tries to trick the system by flipping off their house breaker or unplugging/breaking the Slave box?",
-      a: "<p><strong>GridGuard catches both tricks:</strong></p><ul><li><strong>Installed strictly before the house breaker:</strong> The Slave clamp and sealed Slave box sit right at the electric meter's outgoing wire — locked away from the homeowner — so flipping off the house breaker keeps Slave powered on reporting <code>0.00 A</code> (<strong>NORMAL</strong>).</li><li><strong>Caught if unplugged while power flows:</strong> If someone cuts power to or breaks the Slave box while current (<code>&gt; 0.30 A</code>) still flows from the pole, Master triggers a red <strong>TAMPER ALERT</strong>, logs it, and sends an SMS!</li></ul>"
+      q: "3. Why does a refrigerator or water-pump startup surge NOT trigger a false theft alarm?",
+      opts: ["Both Pole and House sensors see the surge together AND Master waits ~10 seconds (3/3 checks)", "The ESP32 ignores currents above 5 A", "The CT clamp shuts off during startups", "SMS is disabled during daytime"],
+      ans: 0,
+      exp: "Because the appliance sits after the meter, both sensors measure the same startup surge (difference ~0 A), backed by averaging and a ~10-second confirmation timer."
     },
     {
-      id: 4, cat: "A", catName: "A. Detection & Electrical Changes",
-      q: "Q4. How does GridGuard know the difference between a real brownout/blackout and someone tampering with the Slave box?",
-      a: "<p>It checks <strong>both sides together</strong>:</p><ul><li><strong>Slave silent + Electricity still flowing at Pole (&gt; 0.30 A):</strong> Someone unplugged, cut, or blocked the Slave box while using power → <strong>TAMPER ALERT (Red) + SMS Alert</strong>.</li><li><strong>Slave silent + Zero electricity at Pole (0.00 A):</strong> Real blackout or utility disconnect → <strong>OFFLINE (Gray)</strong> with <strong>zero false alarm</strong> and zero wasted SMS load.</li></ul>"
+      q: "4. During testing, a fan is ON inside the house but the CT sensor reads 0.00 A. What is the #1 likely mistake?",
+      opts: ["The 4G SIM has no load", "Both the Red Live and Blue Neutral wires were placed inside the same SCT-013 clamp", "The CR2032 clock battery is low", "Wi-Fi is hidden"],
+      ans: 1,
+      exp: "Equal and opposite currents in Live (+I) and Neutral (-I) cancel each other's magnetic fields inside the CT core to 0.00 A. Clamp ONLY the Red Live wire!"
     },
     {
-      id: 5, cat: "A", catName: "A. Detection & Electrical Changes",
-      q: "Q5. What if someone plugs in an appliance or taps wire after their electric meter (for example, inside their living room)?",
-      a: "<p>Electricity that already passed through the kWh meter is <strong>already counted on the customer's monthly electric bill</strong>. Electricity theft (\"jumper\" / illegal tapping) happens when someone taps wires <strong>between the street pole and the billing meter</strong> so power bypasses the meter — and that is what GridGuard watches continuously.</p>"
-    },
-    {
-      id: 6, cat: "B", catName: "B. Hardware Choices",
-      q: "Q6. Why use an ESP-32S instead of an Arduino Uno or Arduino Nano?",
-      a: "<p><strong>An Arduino Uno isn't strong enough to do all of GridGuard's jobs at once:</strong></p><ul><li><strong>Two brains working side-by-side:</strong> Dual cores run continuous theft detection &amp; radio on one side while serving the Wi-Fi portal, 4G SMS, and clock on the other.</li><li><strong>Built-in Wi-Fi and flash storage:</strong> Hosts the entire offline website, customer list, and theft history with no external shields or SD cards.</li><li><strong>Extra hardware serial ports:</strong> Talks cleanly to both the wireless radio and 4G LTE modem while keeping USB free.</li></ul>"
-    },
-    {
-      id: 7, cat: "B", catName: "B. Hardware Choices",
-      q: "Q7. Why add the external ADS1115 measurement chip instead of plugging sensors straight into the ESP32?",
-      a: "<ul><li><strong>Much steadier, clearer readings:</strong> ESP32's built-in ADC is noisier and less linear, making small <code>0.50 A</code> gaps harder to measure reliably. The 16-bit <strong>ADS1115</strong> delivers sharp, steady readings.</li><li><strong>Easy growth:</strong> Four ADS1115 chips share the same two I2C wires, scaling Master smoothly from <strong>4 up to 16 houses</strong>.</li></ul>"
-    },
-    {
-      id: 8, cat: "B", catName: "B. Hardware Choices",
-      q: "Q8. Why use clip-on SCT-013 clamps instead of cut-and-splice current sensors like the ACS712?",
-      a: "<ul><li><strong>Safe without cutting wires:</strong> ACS712 requires cutting live 220V wires and sending full mains current through the PCB. <strong>SCT-013 clamps</strong> snap safely around insulated wire, keeping dangerous 220V fully isolated from the board.</li><li><strong>Handles heavy home loads:</strong> Measures <code>30 A</code>, <code>50 A</code>, or <code>100 A</code> lines safely without overheating.</li></ul>"
-    },
-    {
-      id: 9, cat: "B", catName: "B. Hardware Choices",
-      q: "Q9. Why use a 4G LTE modem instead of older, cheaper 2G text modules like the SIM800L?",
-      a: "<p>Many mobile networks have already shut down or phased out old <strong>2G and 3G signals</strong> (which SIM800L depends on). Using a <strong>4G LTE</strong> modem guarantees reliable, modern SMS delivery with an ordinary prepaid SIM card.</p>"
-    },
-    {
-      id: 10, cat: "B", catName: "B. Hardware Choices",
-      q: "Q10. Why add a separate Real-Time Clock with a coin battery when the unit already has Wi-Fi and 4G?",
-      a: "<p>Because <strong>GridGuard operates completely offline outdoors</strong> without relying on internet time servers. The CR2032 battery-backed watch chip keeps exact date and time for years — even through blackouts — so exported Excel reports always show accurate proof.</p>"
-    },
-    {
-      id: 11, cat: "B", catName: "B. Hardware Choices",
-      q: "Q11. How do the boxes survive rain, outdoor heat, and electrical surges safely?",
-      a: "<ul><li><strong>Sealed rainproof boxes:</strong> Both Master and Slave sit inside IP65 weatherproof ABS enclosures with clean external sensor plugs.</li><li><strong>Safe power conversion &amp; fuses:</strong> Master uses a sturdy <code>5V 4A</code> power supply (handling 4G SMS bursts without rebooting) and each Slave uses a compact isolated <code>5V</code> module, each protected by inline fuses.</li></ul>"
-    },
-    {
-      id: 12, cat: "C", catName: "C. Wireless & Security",
-      q: "Q12. Why use 433 MHz wireless radio (HC-12 or LoRa SX1278) between the Pole and Houses instead of Wi-Fi, Bluetooth, or SIM cards in every Slave box?",
-      a: "<ul><li><strong>Cannot be turned off by the homeowner:</strong> Unplugging a home Wi-Fi router cannot interrupt monitoring.</li><li><strong>Zero monthly cost per house:</strong> Only the Master box needs one SIM card; all Slave boxes communicate free over <code>433 MHz</code> (supporting either <code>HC-12</code> or <code>LoRa SX1278</code>, auto-detected at boot).</li><li><strong>Stronger outdoor reach:</strong> Reaches ~500 m+ outdoors and penetrates concrete walls and metal meter boxes far better than Wi-Fi or Bluetooth.</li></ul>"
-    },
-    {
-      id: 13, cat: "C", catName: "C. Wireless & Security",
-      q: "Q13. Can a clever person hack, fake, or copy-and-replay the 433 MHz wireless signal from their house?",
-      a: "<p><strong>No — every radio check-in has two locks, plus a backup trap:</strong></p><ol><li><strong>Secret password stamp (HMAC):</strong> Every message carries a cryptographic stamp built from a shared secret key — fake packets are ignored immediately.</li><li><strong>One-time check number (Nonce):</strong> Master sends a fresh, changing number with every poll, so recording and replaying an old \"Normal\" reply is rejected instantly.</li><li><strong>Jamming trap:</strong> Trying to jam 433 MHz while pole load flows (&gt; 0.30 A) triggers a <strong>TAMPER ALERT</strong> automatically.</li></ol>"
-    },
-    {
-      id: 14, cat: "C", catName: "C. Wireless & Security",
-      q: "Q14. Won't multiple Slave boxes talk at the same time on the same radio channel and scramble each other?",
-      a: "<p><strong>No — Master runs a strict roll call:</strong> Slaves <strong>never speak unless spoken to</strong>. Master polls one house Meter ID at a time with a brief pause between houses, and only that single Slave replies — preventing collisions even with 16 houses.</p>"
-    },
-    {
-      id: 15, cat: "C", catName: "C. Wireless & Security",
-      q: "Q15. How do you stop text-alert spamming (draining SIM load) and keep neighbors out of the Master's Wi-Fi dashboard?",
-      a: "<ul><li><strong>No SMS flooding:</strong> A <code>5-minute</code> cooldown timer per house prevents repeated alert texts for the same ongoing incident.</li><li><strong>Locked-down Wi-Fi portal:</strong> Outdoor units keep Wi-Fi OFF by default until woken by the locked cabinet button or authorized SMS Wake PIN; 5 failed logins trigger a 5-minute lockout, only 1 session is allowed at a time, and SSID can be hidden.</li></ul>"
-    },
-    {
-      id: 16, cat: "D", catName: "D. Reliability & Maintenance",
-      q: "Q16. What happens if power completely goes out at the street pole? Are saved names, passwords, and theft history erased?",
-      a: "<p><strong>No:</strong> Customer lists, alert limits, passwords, and saved theft history live in <strong>permanent non-volatile flash memory</strong> inside the chip so nothing is lost during blackouts, while the coin battery keeps the clock running accurately.</p>"
-    },
-    {
-      id: 17, cat: "D", catName: "D. Reliability & Maintenance",
-      q: "Q17. Can one pole handle more than 4 houses, and can field staff check it without bringing a laptop?",
-      a: "<ul><li><strong>Easy growth:</strong> Adding up to <strong>3 Expansion Add-Ons</strong> scales one Master smoothly from 4 → 8 → 12 → 16 houses automatically.</li><li><strong>Phone-friendly maintenance:</strong> Any lineman can open <code>http://mngt-gridguard.com</code> on a phone to view live Amps, click <strong>Check Hardware</strong>, calibrate with <strong>Cal</strong>, sync the clock, test 4G SMS, and export Excel proof reports on-site.</li></ul>"
-    },
-    {
-      id: 18, cat: "E", catName: "E. Real-World Limits & Future Upgrades",
-      q: "Q18. Why doesn't GridGuard automatically cut off power to a thief's house the moment theft is detected?",
-      a: "<p><strong>By design, automatic remote cutoffs carry serious safety, medical, and legal risks</strong> — cutting electricity to a home with medical equipment during a glitch or before physical inspection puts the utility at risk. GridGuard delivers reliable detection, dated proof logs, and instant alerts so trained linemen can inspect safely on-site. <em>(A relay cutoff can be added later if desired.)</em></p>"
-    },
-    {
-      id: 19, cat: "E", catName: "E. Real-World Limits & Future Upgrades",
-      q: "Q19. Why use GridGuard instead of replacing every household's meter with a pricey commercial smart meter?",
-      a: "<p>Replacing every meter across a town is expensive — and smart meters inside houses <strong>still miss illegal jumper wires tapped before the meter</strong> unless the pole line is watched too. GridGuard works alongside existing analog or digital kWh meters at much lower cost with zero monthly home internet fees.</p>"
-    },
-    {
-      id: 20, cat: "E", catName: "E. Real-World Limits & Future Upgrades",
-      q: "Q20. What are the system's current limitations, and what upgrades do you recommend for future researchers?",
-      a: "<ul><li><strong>Current Limits:</strong> Built for standard single-phase 220V residential lines (4–16 houses/pole); requires 4G signal at the pole for SMS (buzzer &amp; logs still work offline); measures Amps to detect bypass tapping alongside existing billing meters.</li><li><strong>Future Upgrades:</strong> Add rechargeable backup battery / solar panel on Master, build a central utility map dashboard aggregating multiple poles, and expand to heavy three-phase commercial buildings.</li></ul>"
+      q: "5. How does GridGuard stop an attacker from recording a 'NORMAL' 433 MHz reply and replaying it later while stealing power?",
+      opts: ["Changing Wi-Fi SSID daily", "Using a shared HMAC secret password stamp PLUS a fresh one-time check number (Nonce) every poll", "Turning off the buzzer", "Using Bluetooth pairing"],
+      ans: 1,
+      exp: "Every poll carries a fresh changing Nonce and HMAC stamp, so replayed packets are rejected immediately — and jamming 433 MHz under load triggers a TAMPER ALERT."
     }
   ];
 
@@ -1055,7 +1144,6 @@
 
   let qaCat = "all";
   let qaQuery = "";
-  let qaMode = "list";
   let fcIndex = 0;
   let fcDeck = QA_DATA.slice();
 
@@ -1120,6 +1208,58 @@
     $("btnFcMaster").textContent = isM ? "✓ Mastered (Undo)" : "✓ Mark Mastered";
   }
 
+  // Mock Panelist 5-Question Quiz
+  let mcqIdx = 0;
+  let mcqScore = 0;
+  let mcqAnswered = false;
+  function renderMcq() {
+    const box = $("mcqContainer");
+    if (mcqIdx >= MCQ_DATA.length) {
+      const pass = mcqScore >= 4;
+      box.innerHTML =
+        '<span class="pill ' + (pass ? "pill-ok" : "pill-warn") + '" style="margin-bottom:10px;">Mock Defense Complete</span>' +
+        '<h3 style="margin:0 0 8px;">Your Score: ' + mcqScore + " / " + MCQ_DATA.length + "</h3>" +
+        '<p style="color:var(--text-muted);margin:0 0 16px;">' + (pass ? "Excellent! You have strong command of GridGuard's core electrical, security, and field-defense concepts." : "Good practice! Review the explanations or try Flashcard mode to hit 5/5 before defense day.") + "</p>" +
+        '<button type="button" id="btnMcqRestart" class="btn btn-primary btn-sm">Retake Mock Panelist Quiz</button>';
+      $("btnMcqRestart").addEventListener("click", function () { mcqIdx = 0; mcqScore = 0; mcqAnswered = false; renderMcq(); });
+      return;
+    }
+    const item = MCQ_DATA[mcqIdx];
+    mcqAnswered = false;
+    box.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span class="pill pill-blue">Mock Panelist Question ' + (mcqIdx + 1) + " / " + MCQ_DATA.length + '</span><span class="mono" style="font-size:.82rem;color:var(--text-soft);">Score: ' + mcqScore + "</span></div>" +
+      '<h3 style="margin:0 0 8px;font-size:1.08rem;">' + item.q + "</h3>" +
+      '<div class="mcq-opts">' + item.opts.map(function (o, i) {
+        return '<button type="button" class="mcq-opt" data-opt="' + i + '">' + String.fromCharCode(65 + i) + ". " + o + "</button>";
+      }).join("") + "</div>" +
+      '<div id="mcqExplain" class="mcq-explain hidden"></div>' +
+      '<button type="button" id="btnMcqNext" class="btn btn-primary btn-sm hidden">' + (mcqIdx + 1 === MCQ_DATA.length ? "Finish &amp; See Score →" : "Next Question →") + "</button>";
+
+    box.querySelectorAll(".mcq-opt").forEach(function (b) {
+      b.addEventListener("click", function () {
+        if (mcqAnswered) return;
+        mcqAnswered = true;
+        const pick = Number(b.getAttribute("data-opt"));
+        const ok = pick === item.ans;
+        if (ok) mcqScore += 1;
+        box.querySelectorAll(".mcq-opt").forEach(function (x, i) {
+          x.disabled = true;
+          if (i === item.ans) x.classList.add("correct");
+          else if (i === pick && !ok) x.classList.add("wrong");
+        });
+        const exp = $("mcqExplain");
+        exp.className = "mcq-explain " + (ok ? "pill-ok" : "pill-err");
+        exp.style.borderRadius = "9px";
+        exp.style.textTransform = "none";
+        exp.style.fontWeight = "500";
+        exp.innerHTML = "<strong>" + (ok ? "Correct! " : "Not quite — ") + "</strong>" + item.exp;
+        exp.classList.remove("hidden");
+        $("btnMcqNext").classList.remove("hidden");
+      });
+    });
+    $("btnMcqNext").addEventListener("click", function () { mcqIdx += 1; renderMcq(); });
+  }
+
   document.querySelectorAll("#qaCats button").forEach(function (b) {
     b.addEventListener("click", function () {
       qaCat = b.getAttribute("data-cat");
@@ -1147,16 +1287,24 @@
   });
 
   function setQaMode(mode) {
-    qaMode = mode;
     $("qaListView").classList.toggle("hidden", mode !== "list");
     $("qaQuizView").classList.toggle("hidden", mode !== "quiz");
+    $("qaMcqView").classList.toggle("hidden", mode !== "mcq");
+    $("qaFilterBar").classList.toggle("hidden", mode === "mcq");
     $("btnExpandAll").classList.toggle("hidden", mode !== "list");
     $("btnModeList").className = "btn btn-sm " + (mode === "list" ? "btn-primary" : "btn-outline");
     $("btnModeQuiz").className = "btn btn-sm " + (mode === "quiz" ? "btn-primary" : "btn-outline");
+    $("btnModeMcq").className = "btn btn-sm " + (mode === "mcq" ? "btn-emerald" : "btn-outline");
     if (mode === "quiz") renderFlashcard();
+    if (mode === "mcq") renderMcq();
   }
   $("btnModeList").addEventListener("click", function () { setQaMode("list"); });
   $("btnModeQuiz").addEventListener("click", function () { setQaMode("quiz"); });
+  $("btnModeMcq").addEventListener("click", function () { setQaMode("mcq"); });
+  $("btnPrintSheet").addEventListener("click", function () {
+    setQaMode("list");
+    window.print();
+  });
 
   $("btnFcReveal").addEventListener("click", function () {
     const hidden = $("fcAnswer").classList.toggle("hidden");
@@ -1184,6 +1332,10 @@
   saveMastery();
   renderQaList();
   renderFlashcard();
+  renderMcq();
+
+  // Initialize starting tab view after all widgets are ready
+  showView(resolveViewId(window.location.hash), false);
 
   // =========================================================================
   // 9. IMAGE LIGHTBOX MODAL
