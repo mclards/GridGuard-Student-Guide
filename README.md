@@ -4,7 +4,7 @@
 
 > [!TIP]
 > **Interactive Student Guide & Live Offline Web Portal Preview:**
-> Open the interactive web app at **[https://mclards.github.io/GridGuard-Student-Guide/](https://mclards.github.io/GridGuard-Student-Guide/)** — try the live Electricity Pipe Theft Simulator, test the **actual GridGuard Offline Web Portal** right in your browser ([Standalone Portal](https://mclards.github.io/GridGuard-Student-Guide/portal/index.html)), inspect every module, and practice all 20 thesis defense Q&As in Flashcard Quiz mode!
+> Open the interactive web app at **[https://mclards.github.io/GridGuard-Student-Guide/](https://mclards.github.io/GridGuard-Student-Guide/)** — try the live Electricity Pipe Theft Simulator, test the **actual GridGuard Offline Web Portal** right in your browser ([Standalone Portal](https://mclards.github.io/GridGuard-Student-Guide/portal/index.html)), inspect every module, and practice all 25 thesis defense Q&As in Flashcard &amp; Mock Quiz mode!
 
 Welcome! This student guide explains **GridGuard** in simple, everyday language — how the system works, every situation it catches, what each device unit does, how to wire a safe demo, how to use the live phone dashboard, and how to answer likely thesis/capstone defense questions.
 
@@ -19,7 +19,7 @@ Welcome! This student guide explains **GridGuard** in simple, everyday language 
 5. [Safe Field Setup & Live Demo Guide](#5-safe-field-setup--live-demo-guide)
 6. [Using the Offline Web Portal (Screenshots)](#6-using-the-offline-web-portal-screenshots)
 7. [Quick Field Troubleshooting](#7-quick-field-troubleshooting)
-8. [Study Defense Q&A (20 Likely Panelist Questions)](#8-study-defense-qa-20-likely-panelist-questions)
+8. [Study Defense Q&A (25 Likely Panelist Questions)](#8-study-defense-qa-25-likely-panelist-questions)
 
 ---
 
@@ -187,7 +187,7 @@ GridGuard uses **three modular units** so outdoor installation stays neat, weath
 
 ---
 
-## 8. Study Defense Q&A (20 Likely Panelist Questions)
+## 8. Study Defense Q&A (25 Likely Panelist Questions)
 
 Preparing for your **thesis / capstone defense**? Panelists usually ask across five topics: **how theft is detected, why each part was chosen, wireless & security, reliability & maintenance, and real-world limits**. Below are simple, clear answers in everyday words that are easy to explain during defense:
 
@@ -295,3 +295,33 @@ Replacing every electric meter in an entire town is costly — and even smart me
   - Needs **4G mobile signal** at the pole to send text alerts (though the buzzer and local event history still save offline even with zero signal).
   - Watches the flow of electricity (**Amps**) to catch tapping — it complements rather than replaces the electric company's official kWh billing meter.
 - **Future Upgrades:** Add a **rechargeable backup battery or small solar panel** to Master so it keeps texting even during full line cuts, build an **online office map dashboard** showing alerts from many poles at once, and expand support to **heavy three-line commercial/factory buildings**.
+
+---
+
+### F. Real-World Purpose, Origin & Benefits to Consumers & Community
+
+#### Q21. How did the idea for *"Watt a Theft!" (GridGuard)* come about, and what real-world problem sparked it?
+**It came directly from a widespread, hard-to-catch neighborhood problem:**
+- **Hidden jumpers go unnoticed for months:** Illegal taps are often hidden inside ceilings, behind walls, or only connected late at night — making manual visual inspection slow, risky, and reactive.
+- **Delayed discovery without hard proof:** Electric utilities and cooperatives normally notice non-technical losses only months later on monthly feeder audits, with no exact timestamped evidence of which line was tapped or when.
+- **Automated pole-level watchdog:** Instead of waiting for complaints or blind house checks, GridGuard continuously compares pole output vs. meter input 24/7 and automatically texts linemen with exact pole number, time, and missing Amps.
+
+#### Q22. Doesn't an anti-theft system only help the electric company? How does it actually benefit ordinary, honest consumers too?
+**Stopping electricity theft directly protects honest paying families in four major ways:**
+1. **Helps reduce shared Systems Loss on monthly bills:** Under utility billing rules (such as the *Systems Loss Charge* in the Philippines under RA 7832 / EPIRA), part of unbilled stolen electricity is legally spread across all paying customers. Catching jumpers helps bring down unfair pass-on charges for honest households.
+2. **Prevents deadly residential electrical fires & electrocution:** Illegal jumpers are usually undersized, un-fused, and poorly taped — overheating wires and causing devastating house fires that put innocent neighboring families in danger.
+3. **Prevents neighborhood brownouts & damaged appliances:** Hidden heavy illegal loads (such as unmetered air conditioners or welding shops) overload street transformers, causing voltage drops, flickering lights, and burnt refrigerator compressors across the whole block.
+4. **Protects honest homeowners from secret neighbor taps:** Continuous pole-vs-meter logs quickly reveal if someone secretly tapped onto an honest customer's drop wire and prove the homeowner's own usage is clean.
+
+#### Q23. How does this system help electric cooperatives, utility linemen, and local communities in daily operations?
+- **Targeted, safer field dispatch:** Instead of checking 50 houses blindly along a street, linemen get a 4G SMS pinpointing the exact Pole No., Customer/Line, time, and missing Amps.
+- **Fair, objective evidence:** Timestamped Excel/CSV proof logs replace guesswork and "he-said / she-said" disputes during inspections.
+- **Affordable for local electric cooperatives:** One Master unit watches 4 to 16 houses with only ONE SIM card and works alongside existing kWh meters.
+
+#### Q24. What if someone only connects an illegal jumper late at night (for example, 11 PM to 4 AM) and removes it before morning?
+**GridGuard watches 24/7 even when inspectors are asleep:** As soon as a nighttime jumper lasts more than ~10 seconds, Master sends a 4G SMS alert and permanently saves the exact date, time, and missing Amps in flash memory using its coin-battery Real-Time Clock — so even if the wire is removed before sunrise, the utility still has clear proof of recurring nighttime theft.
+
+#### Q25. How does GridGuard stay fair to honest customers and protect household privacy?
+- **Zero privacy intrusion:** GridGuard measures only total current flow (Amps) — no cameras, no microphones, never identifies private appliances, and never touches home Wi-Fi or personal internet.
+- **No harsh automatic cutoffs:** Alerts trained utility personnel to inspect first rather than cutting power blindly to homes with medical equipment or honest wiring faults.
+- **Fair tolerance & outage immunity:** Built-in `0.50 A` allowance, ~10-second surge filtering, and automatic `OFFLINE` blackout recognition shield honest households from false accusations.

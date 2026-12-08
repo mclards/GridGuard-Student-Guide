@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Watt a Theft! — GridGuard Interactive Student Guide &amp; Live Web Portal</title>
-  <meta name="description" content="Interactive student guide, real-time theft waveform simulator, live GridGuard Offline Web Portal preview, and 20-question thesis defense coach for Watt a Theft! An Electricity Anti-Theft and Automatic Reporting System." />
+  <meta name="description" content="Interactive student guide, real-time theft waveform simulator, live GridGuard Offline Web Portal preview, and 25-question thesis defense coach for Watt a Theft! An Electricity Anti-Theft and Automatic Reporting System." />
   <link rel="icon" type="image/png" href="images/branding/gridguard_logo.png" />
   <link rel="apple-touch-icon" href="images/branding/gridguard_logo.png" />
   <link rel="stylesheet" href="assets/guide.css" />
@@ -46,7 +46,7 @@
           </div>
           <h1>Watt a Theft! An Electricity Anti-Theft and Automatic Reporting System</h1>
           <p class="hero-lead">
-            Master every concept of the <strong>GridGuard</strong> system through hands-on labs: simulate live jumper taps &amp; fridge surges on a real-time waveform chart, explore the <strong>actual GridGuard Offline Web Portal</strong> right in your browser, and train on all 20 panelist defense questions.
+            Master every concept of the <strong>GridGuard</strong> system through hands-on labs: simulate live jumper taps &amp; fridge surges on a real-time waveform chart, explore the <strong>actual GridGuard Offline Web Portal</strong> right in your browser, and train on all 25 panelist defense questions.
           </p>
           <div class="hero-author">Designed, Developed, and Built by <strong>Engr. Clards Montaño</strong></div>
           <div class="hero-actions">
@@ -60,7 +60,7 @@
             </a>
             <a class="btn btn-ghost js-nav-link" href="#defense" data-view="sec-8">
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-              Practice 20 Defense Q&amp;As
+              Practice 25 Defense Q&amp;As
             </a>
           </div>
         </div>
@@ -81,41 +81,30 @@
             <div class="hero-stat"><strong>~10 sec</strong><span>Surge-proof confirm timer</span></div>
           </div>
           <div class="hero-meter-bar">
-            <div class="hero-meter-row">
-              <span>Course Modules Explored</span>
-              <strong id="heroExploredText" class="mono">0 / 8 Tabs</strong>
+            <div>
+              <div class="hero-meter-row">
+                <span>Modules Explored</span>
+                <strong id="heroExploredText" class="mono">0 / 8 Tabs</strong>
+              </div>
+              <div class="bar-bg"><div id="heroExploredBar" class="bar-fg" style="width:0%"></div></div>
             </div>
-            <div class="bar-bg" style="margin-bottom:10px;"><div id="heroExploredBar" class="bar-fg" style="width:0%"></div></div>
-            <div class="hero-meter-row">
-              <span>Defense Readiness Progress</span>
-              <strong id="heroMasteryText" class="mono">0 / 20 Mastered</strong>
+            <div>
+              <div class="hero-meter-row">
+                <span>Defense Mastery</span>
+                <strong id="heroMasteryText" class="mono">0 / 25 Mastered</strong>
+              </div>
+              <div class="bar-bg"><div id="heroMasteryBar" class="bar-fg" style="width:0%"></div></div>
             </div>
-            <div class="bar-bg"><div id="heroMasteryBar" class="bar-fg" style="width:0%"></div></div>
           </div>
         </div>
       </div>
     </section>
 
     <section class="home-launchpad" aria-label="Interactive Guide Modules">
-      <div class="roadmap-strip">
-        <div class="roadmap-step">
-          <div class="roadmap-num">01</div>
-          <div><strong>See the Physics Live</strong><span>Play with the interactive Pipe Simulator &amp; CT Clamp labs so you can explain current theft intuitively.</span></div>
-        </div>
-        <div class="roadmap-step">
-          <div class="roadmap-num">02</div>
-          <div><strong>Test the Real Web Portal</strong><span>Trigger theft, tamper, and expansion banks inside the real embedded GridGuard dashboard.</span></div>
-        </div>
-        <div class="roadmap-step">
-          <div class="roadmap-num">03</div>
-          <div><strong>Ace the Panelist Defense</strong><span>Rehearse all 20 likely questions with Flashcards, Mock Quiz, and a printable study cheat sheet.</span></div>
-        </div>
-      </div>
-
       <div class="launchpad-head">
         <div>
-          <h2>Interactive Learning Modules &amp; Labs</h2>
-          <p>Each module opens in its own clean workspace — jump straight to any lab or walk through Modules 1 to 8 step-by-step.</p>
+          <h2>All 8 Interactive Modules &amp; Live Labs</h2>
+          <p>Every topic opens in its own compact workspace — click any card below or step through Modules 1–8.</p>
         </div>
         <a class="btn btn-primary btn-sm js-nav-link" href="#simulator" data-view="sec-1">Start Guided Tour (Module 1) →</a>
       </div>
@@ -220,8 +209,8 @@
             </div>
             <span class="visited-mark" data-visit-badge="sec-8"></span>
           </div>
-          <h3>Study Defense Coach (20 Q&amp;As + Quiz)</h3>
-          <p>Browse all 20 panelist questions, drill with Flashcards, take the 5-Question Mock Panelist Quiz, or print a clean study cheat sheet.</p>
+          <h3>Study Defense Coach (25 Q&amp;As + Quiz)</h3>
+          <p>Browse all 25 panelist questions (including real-world purpose &amp; consumer benefits), drill with Flashcards, take the 6-Question Mock Quiz, or print a cheat sheet.</p>
           <div class="home-card-foot"><span>Practice Defense</span><span>→</span></div>
         </a>
       </div>
@@ -333,14 +322,7 @@
                 <span><i class="leg-dot" style="background:rgba(239,68,68,.75);"></i>Stolen Gap</span>
               </div>
             </div>
-            <canvas id="simChart" width="660" height="118"></canvas>
-          </div>
-
-          <!-- Real-World Energy & Unbilled Cost Estimator -->
-          <div class="impact-strip">
-            <div id="impWattsBox" class="impact-cell">Stolen Power (220V)<strong id="impWatts">0 W</strong></div>
-            <div id="impKwhBox" class="impact-cell">Unbilled Energy (8h/day)<strong id="impKwh">0.0 kWh/mo</strong></div>
-            <div id="impPesoBox" class="impact-cell">Est. Loss (@ ₱12/kWh)<strong id="impPeso">₱0 / mo</strong></div>
+            <canvas id="simChart" width="660" height="88"></canvas>
           </div>
 
           <div id="simSmsCard" class="sms-preview">
@@ -395,6 +377,13 @@
             <button id="btnPushToPortal" type="button" class="btn btn-primary btn-sm">Send Readings to Live Portal →</button>
           </div>
 
+          <!-- Real-World Energy & Unbilled Cost Estimator -->
+          <div class="impact-strip">
+            <div id="impWattsBox" class="impact-cell">Stolen Power (220V)<strong id="impWatts">0 W</strong></div>
+            <div id="impKwhBox" class="impact-cell">Unbilled (8h/day)<strong id="impKwh">0.0 kWh/mo</strong></div>
+            <div id="impPesoBox" class="impact-cell">Est. Loss (@ ₱12)<strong id="impPeso">₱0 / mo</strong></div>
+          </div>
+
           <div id="simExplain" class="sim-explain">
             <strong>Why it's NORMAL:</strong> Pole sends 4.08 A and the house meter receives 4.05 A. The tiny 0.03 A difference is well under the 0.50 A allowance.
           </div>
@@ -407,13 +396,16 @@
       <div class="sec-head">
         <div>
           <span class="sec-num">Module 2 · Interactive Architecture &amp; Security</span>
-          <h2>System Overview — Click Any Unit to Inspect</h2>
-          <p class="sec-lead">
-            <strong>No outdoor Wi-Fi or home internet is needed.</strong> Click any system node to inspect its specs, failure behavior, and how every 433 MHz packet is secured against spoofing, replay, and jamming.
-          </p>
+          <h2>System Overview — Architecture &amp; 433 MHz Security</h2>
+        </div>
+        <div class="subtab-bar" data-subtabs="m2">
+          <button type="button" class="subtab-btn active" data-sub="m2-arch">Architecture Map</button>
+          <button type="button" class="subtab-btn" data-sub="m2-rf">433 MHz Packet &amp; Security Lab</button>
+          <button type="button" class="subtab-btn" data-sub="m2-img">Official Diagram</button>
         </div>
       </div>
 
+      <div id="m2-arch" class="subpane active">
       <div class="topo-grid">
         <div class="topo-canvas">
           <svg viewBox="0 0 650 278" role="img" aria-label="Interactive clickable GridGuard architecture diagram">
@@ -471,9 +463,11 @@
 
         <div id="topoInspector" class="inspector-card"></div>
       </div>
+      </div>
 
+      <div id="m2-rf" class="subpane">
       <!-- Packet Anatomy Explorer -->
-      <div class="packet-box">
+      <div class="packet-box" style="margin-top:0;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <strong style="font-size:.94rem;">Inside a 433 MHz Wireless Reply Packet</strong>
           <span style="font-size:.78rem;color:var(--text-soft);">Click any packet field to see how it protects readings</span>
@@ -511,11 +505,14 @@
         </div>
         <div id="rfLog" class="rf-log">Click <strong>Run Roll Call</strong> to see collision-free polling, or test <strong>Replay Attack</strong> and <strong>Radio Jammer</strong> defenses.</div>
       </div>
+      </div>
 
+      <div id="m2-img" class="subpane">
       <figure class="diagram-figure" data-zoom="images/diagrams/system_topology.png" data-caption="Official GridGuard System Topology Diagram">
         <img src="images/diagrams/system_topology.png" alt="GridGuard System Topology Diagram" loading="lazy" />
-        <figcaption><span>Official System Topology Diagram</span><span>Click image to zoom</span></figcaption>
+        <figcaption><span>Official System Topology Diagram</span><span>Click image to zoom full size</span></figcaption>
       </figure>
+      </div>
     </section>
 
     <!-- MODULE 3: DECISION TREE & ALL 5 SCENARIOS -->
@@ -524,10 +521,8 @@
         <div>
           <span class="sec-num">Module 3 · Detection Logic &amp; Decision Tree</span>
           <h2>All 5 Situations GridGuard Detects</h2>
-          <p class="sec-lead">
-            Hover over any scenario card below to highlight the exact decision branch Master follows every polling cycle, or launch it directly in the Simulator or Live Portal.
-          </p>
         </div>
+        <button type="button" class="btn btn-outline btn-sm" data-zoom="images/diagrams/detection_scenarios.png" data-caption="GridGuard All Detection Scenarios Reference Chart">View Official Scenarios Chart</button>
       </div>
 
       <div class="decision-card">
@@ -656,11 +651,6 @@
           </div>
         </article>
       </div>
-
-      <figure class="diagram-figure" data-zoom="images/diagrams/detection_scenarios.png" data-caption="GridGuard All Detection Scenarios Summary">
-        <img src="images/diagrams/detection_scenarios.png" alt="GridGuard Detection Scenarios Diagram" loading="lazy" />
-        <figcaption><span>Official Detection Scenarios Reference Chart</span><span>Click image to zoom</span></figcaption>
-      </figure>
     </section>
 
     <!-- MODULE 4: UNITS, BLUEPRINTS, COMPARISON, MODULES & CT PHYSICS -->
@@ -668,13 +658,16 @@
       <div class="sec-head">
         <div>
           <span class="sec-num">Module 4 · Hardware Units, Engineering Choices &amp; Physics</span>
-          <h2>The 3 System Units, Expansion Stack &amp; Main Modules</h2>
-          <p class="sec-lead">
-            Explore how Master, Slave, and stackable Expansion Add-Ons work together, why every part was chosen over alternatives, and how split-core CT clamp physics works.
-          </p>
+          <h2>System Units, Modules &amp; CT Clamp Physics</h2>
+        </div>
+        <div class="subtab-bar" data-subtabs="m4">
+          <button type="button" class="subtab-btn active" data-sub="m4-units">3 Units &amp; Stacker</button>
+          <button type="button" class="subtab-btn" data-sub="m4-mods">7 Modules &amp; Why Chosen</button>
+          <button type="button" class="subtab-btn" data-sub="m4-ct">CT Clamp Physics Lab</button>
         </div>
       </div>
 
+      <div id="m4-units" class="subpane active">
       <div class="unit-tabs" role="tablist">
         <button type="button" class="unit-tab active" data-unit="master">Master Unit ("The Pole Brain")</button>
         <button type="button" class="unit-tab" data-unit="slave">Slave Unit ("The Meter Watchdog")</button>
@@ -700,12 +693,14 @@
           <div id="stackSummary" class="stack-summary"></div>
         </div>
       </div>
+      </div>
 
-      <h3 style="margin:0 0 10px;font-size:1.06rem;">What Each Main Module Does <span style="font-weight:400;font-size:.84rem;color:var(--text-soft);">(Click any card to expand defense reasoning)</span></h3>
-      <div id="modulesGrid" class="modules-grid"></div>
+      <div id="m4-mods" class="subpane">
+      <h3 style="margin:0 0 8px;font-size:.98rem;">7 Main Modules <span style="font-weight:400;font-size:.82rem;color:var(--text-soft);">(Click any card to expand)</span></h3>
+      <div id="modulesGrid" class="modules-grid" style="margin-bottom:14px;"></div>
 
-      <h3 style="margin:0 0 10px;font-size:1.06rem;">Why GridGuard's Parts Beat Common Alternatives (Panelist Cheat Table)</h3>
-      <div class="compare-wrap">
+      <h3 style="margin:0 0 8px;font-size:.98rem;">Why GridGuard's Parts Beat Common Alternatives</h3>
+      <div class="compare-wrap" style="margin-bottom:0;">
         <table class="compare-tbl">
           <thead>
             <tr><th>Subsystem</th><th>GridGuard Choice</th><th>Common Alternative</th><th>Why GridGuard Wins</th></tr>
@@ -719,7 +714,9 @@
           </tbody>
         </table>
       </div>
+      </div>
 
+      <div id="m4-ct" class="subpane">
       <!-- Magnetic-Field CT Clamp Physics Lab -->
       <div class="ct-lab">
         <div>
@@ -752,6 +749,7 @@
           </svg>
         </div>
       </div>
+      </div>
     </section>
 
     <!-- MODULE 5: SAFE WIRING, PLACEMENT QUIZ & DEMO SCRIPT -->
@@ -760,15 +758,20 @@
         <div>
           <span class="sec-num">Module 5 · Bench Safety &amp; Live Presentation Script</span>
           <h2>Safe Field Setup &amp; Live Demo Guide</h2>
-          <p class="sec-lead">
-            Test where the Slave box must be placed, check off all 5 electrical safety rules, and practice your live bench presentation with built-in spoken cue cards.
-          </p>
         </div>
-        <span id="safetyBadge" class="pill pill-warn">0 / 5 Safety Checks</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span id="safetyBadge" class="pill pill-warn">0 / 5 Safety Checks</span>
+          <div class="subtab-bar" data-subtabs="m5">
+            <button type="button" class="subtab-btn active" data-sub="m5-demo">Safety &amp; Demo Script</button>
+            <button type="button" class="subtab-btn" data-sub="m5-place">CT Placement Check</button>
+            <button type="button" class="subtab-btn" data-sub="m5-img">Official Wiring Diagram</button>
+          </div>
+        </div>
       </div>
 
+      <div id="m5-place" class="subpane">
       <!-- Interactive CT Placement Check -->
-      <div class="placement-lab">
+      <div class="placement-lab" style="margin-bottom:0;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <strong style="font-size:.94rem;">Quick Placement Check: Where MUST the Sealed Slave Box &amp; CT Sit?</strong>
           <span class="pill pill-blue">Click a Zone to Test</span>
@@ -781,8 +784,10 @@
         </div>
         <div id="placeFeedback" class="place-feedback">Select one of the 4 wiring locations above to verify why physical placement prevents tampering and false alarms.</div>
       </div>
+      </div>
 
-      <div class="setup-grid">
+      <div id="m5-demo" class="subpane active">
+      <div class="setup-grid" style="margin-bottom:0;">
         <div>
           <h3 style="margin:0 0 10px;font-size:1rem;">5 Essential Safety &amp; Placement Rules</h3>
           <div id="safetyChecklist" class="checklist">
@@ -805,11 +810,14 @@
           <div id="demoScriptBody"></div>
         </div>
       </div>
+      </div>
 
+      <div id="m5-img" class="subpane">
       <figure class="diagram-figure" data-zoom="images/diagrams/field_wiring_diagram.png" data-caption="GridGuard Safe Wiring Diagram for Test Bench and Field Setup">
         <img src="images/diagrams/field_wiring_diagram.png" alt="GridGuard Safe Field Wiring Diagram" loading="lazy" />
-        <figcaption><span>Official Safe Field &amp; Test-Bench Wiring Diagram</span><span>Click image to zoom</span></figcaption>
+        <figcaption><span>Official Safe Field &amp; Test-Bench Wiring Diagram</span><span>Click image to zoom full size</span></figcaption>
       </figure>
+      </div>
     </section>
 
     <!-- MODULE 6: ACTUAL LIVE EMBEDDED WEB PORTAL -->
@@ -817,19 +825,23 @@
       <div class="sec-head">
         <div>
           <span class="sec-num">Module 6 · Live Interactive Sandbox</span>
-          <h2>Actual GridGuard Offline Web Portal Preview</h2>
-          <p class="sec-lead">
-            This is the <strong>real GridGuard Web Portal UI</strong> running live in your browser (100% client-side, zero server needed). Try the guided missions below, trigger theft/tamper events, calibrate meters, export real Excel reports, or practice the Login screen!
-          </p>
+          <h2>Actual GridGuard Offline Web Portal</h2>
         </div>
-        <span class="pill pill-ok">Live Interactive UI</span>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <span class="pill pill-ok">Live Interactive UI</span>
+          <div class="subtab-bar" data-subtabs="m6">
+            <button type="button" class="subtab-btn active" data-sub="m6-live">Live Portal</button>
+            <button type="button" class="subtab-btn" data-sub="m6-shots">6 Static Screenshots</button>
+          </div>
+        </div>
       </div>
 
+      <div id="m6-live" class="subpane active">
       <div class="portal-conn-strip">
-        <div class="conn-tile"><span>Pole Wi-Fi Name</span><strong>GridGuard-Pole01</strong></div>
-        <div class="conn-tile"><span>Wi-Fi Password</span><strong>gridguard123</strong></div>
-        <div class="conn-tile"><span>Portal Web Address</span><strong>http://mngt-gridguard.com</strong></div>
-        <div class="conn-tile"><span>Default Login</span><strong>admin / admin1234</strong></div>
+        <span class="conn-kv"><span>Wi-Fi:</span><strong>GridGuard-Pole01</strong></span>
+        <span class="conn-kv"><span>Password:</span><strong>gridguard123</strong></span>
+        <span class="conn-kv"><span>URL:</span><strong>http://mngt-gridguard.com</strong></span>
+        <span class="conn-kv"><span>Default Login:</span><strong>admin / admin1234</strong></span>
       </div>
 
       <div class="mission-strip">
@@ -884,10 +896,10 @@
       <div id="portalShell" class="portal-frame-shell">
         <iframe id="portalFrame" class="portal-iframe" src="portal/index.html" title="GridGuard Live Offline Web Portal Preview"></iframe>
       </div>
+      </div>
 
-      <details class="screenshots-details">
-        <summary>View Static Portal Screenshots Reference Gallery (6 Screens)</summary>
-        <div class="shot-grid">
+      <div id="m6-shots" class="subpane">
+        <div class="shot-grid" style="margin-top:0;">
           <figure class="shot-card" data-zoom="images/web_portal/web_login.png" data-caption="Login Screen (admin / admin1234)"><img src="images/web_portal/web_login.png" alt="Login Screen" loading="lazy" /><figcaption>1. Login Screen</figcaption></figure>
           <figure class="shot-card" data-zoom="images/web_portal/web_dashboard.png" data-caption="Overview Tab — Live Readings &amp; Alerts"><img src="images/web_portal/web_dashboard.png" alt="Overview Dashboard" loading="lazy" /><figcaption>2. Overview Dashboard</figcaption></figure>
           <figure class="shot-card" data-zoom="images/web_portal/web_customers.png" data-caption="Customer Meters Tab — Assign &amp; Calibrate"><img src="images/web_portal/web_customers.png" alt="Customer Meters" loading="lazy" /><figcaption>3. Customer Meters</figcaption></figure>
@@ -895,7 +907,7 @@
           <figure class="shot-card" data-zoom="images/web_portal/web_logs.png" data-caption="Event Log Tab — Proof History &amp; Excel/CSV Export"><img src="images/web_portal/web_logs.png" alt="Event Log" loading="lazy" /><figcaption>5. Event Log &amp; Export</figcaption></figure>
           <figure class="shot-card" data-zoom="images/web_portal/web_security.png" data-caption="Access Security Tab — Wi-Fi Auto-Sleep &amp; Remote SMS Wake"><img src="images/web_portal/web_security.png" alt="Access Security" loading="lazy" /><figcaption>6. Access Security</figcaption></figure>
         </div>
-      </details>
+      </div>
     </section>
 
     <!-- MODULE 7: INTERACTIVE TROUBLESHOOTING -->
@@ -920,9 +932,9 @@
       <div class="sec-head">
         <div>
           <span class="sec-num">Module 8 · Thesis / Capstone Coach</span>
-          <h2>Study Defense Q&amp;A (20 Likely Panelist Questions)</h2>
+          <h2>Study Defense Q&amp;A (25 Likely Panelist Questions)</h2>
           <p class="sec-lead">
-            Study all 20 panelist questions, drill with <strong>Flashcard Mode</strong>, challenge yourself with the <strong>Mock Panelist Quiz</strong>, or print a clean study cheat sheet.
+            Study all 25 panelist questions — from electrical physics &amp; security to why this idea matters in real life and how it directly protects honest consumers — or drill with <strong>Flashcards</strong>, <strong>Mock Panelist Quiz</strong>, and a printable cheat sheet.
           </p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -935,26 +947,29 @@
 
       <div id="qaFilterBar" class="qa-controls">
         <div id="qaCats" class="qa-cats">
-          <button type="button" class="chip active" data-cat="all">All (20)</button>
+          <button type="button" class="chip active" data-cat="all">All (25)</button>
+          <button type="button" class="chip" data-cat="F">F. Purpose &amp; Consumer Benefits (5)</button>
           <button type="button" class="chip" data-cat="A">A. Detection (5)</button>
           <button type="button" class="chip" data-cat="B">B. Hardware (6)</button>
           <button type="button" class="chip" data-cat="C">C. Wireless &amp; Security (4)</button>
           <button type="button" class="chip" data-cat="D">D. Reliability (2)</button>
           <button type="button" class="chip" data-cat="E">E. Limits &amp; Future (3)</button>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <input id="qaSearch" class="qa-search" type="search" placeholder="Search questions (e.g. fridge, 4G, ESP32)..." />
-          <button id="btnExpandAll" type="button" class="btn btn-outline btn-sm">Expand All</button>
-        </div>
+        <input id="qaSearch" class="qa-search" type="search" placeholder="Search questions (e.g. consumers, fridge, 4G)..." />
       </div>
 
-      <div id="qaListView" class="qa-list"></div>
+      <div id="qaListView" class="qa-split">
+        <div id="qaIndex" class="qa-index"></div>
+        <div id="qaReader" class="qa-reader"></div>
+      </div>
+
+      <div id="qaPrintAll" class="qa-print-all"></div>
 
       <div id="qaQuizView" class="hidden">
         <div class="flashcard">
           <div class="fc-top">
             <span id="fcCategory">Category A</span>
-            <span id="fcCounter" class="mono">Card 1 / 20</span>
+            <span id="fcCounter" class="mono">Card 1 / 25</span>
           </div>
           <h3 id="fcQuestion" class="fc-q"></h3>
           <div id="fcAnswer" class="fc-ans hidden"></div>

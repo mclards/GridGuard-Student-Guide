@@ -102,11 +102,33 @@
     sec.appendChild(pager);
   });
 
+  function activateSubTab(subId) {
+    if (!subId) return;
+    const btn = document.querySelector('.subtab-btn[data-sub="' + subId + '"]');
+    if (!btn) return;
+    const bar = btn.closest(".subtab-bar");
+    if (!bar) return;
+    bar.querySelectorAll(".subtab-btn").forEach(function (b) {
+      const targetId = b.getAttribute("data-sub");
+      const isAct = b === btn;
+      b.classList.toggle("active", isAct);
+      const pane = $(targetId);
+      if (pane) pane.classList.toggle("active", isAct);
+    });
+  }
+
   document.addEventListener("click", function (e) {
+    const subBtn = e.target && e.target.closest ? e.target.closest(".subtab-btn[data-sub]") : null;
+    if (subBtn) {
+      activateSubTab(subBtn.getAttribute("data-sub"));
+      return;
+    }
     const link = e.target && e.target.closest ? e.target.closest(".js-nav-link[data-view]") : null;
     if (!link) return;
     e.preventDefault();
     showView(link.getAttribute("data-view"), true);
+    const sub = link.getAttribute("data-sub");
+    if (sub) activateSubTab(sub);
   });
 
   window.addEventListener("hashchange", function () {
@@ -1021,12 +1043,12 @@
   // 7. MODULE 7 — SEARCHABLE TROUBLESHOOTING HELPER WITH LAB LINKS
   // =========================================================================
   const TROUBLESHOOT = [
-    { tag: "Sensor", symptom: "Sensor reads 0.00 A even when appliances are ON", cause: "Both the Red Live wire AND Blue Neutral wire are inside the same CT clamp, so their equal and opposite magnetic fields cancel out to 0.00 A.", fix: "Switch OFF 220V AC, open the CT clamp, and re-clamp around ONLY the Red Live wire with the K -> L arrow pointing toward the house.", labView: "sec-4", labLabel: "See CT Clamp Physics Lab →" },
-    { tag: "Wi-Fi", symptom: "GridGuard-Pole01 Wi-Fi network is missing", cause: "Field power-saving Wi-Fi Auto-Off Timer put the local Wi-Fi AP to sleep to save power and block unauthorized passersby.", fix: "Press the Master wake button briefly inside the pole enclosure (or text AP ON <PIN> from the registered alert mobile number if remote SMS wake is enabled).", labView: "sec-6", labLabel: "Inspect Access Security in Portal →" },
-    { tag: "433 MHz", symptom: "House shows TAMPER ALERT immediately", cause: "Wrong Meter ID (e.g. MTR-0001), mismatched 433 MHz radio channel, Slave box turned off, or missing 433 MHz antenna.", fix: "Verify the Slave Meter ID and RF Channel (Channel 1 default) match Customer Meters and Settings in Master, and confirm Slave power & antenna connections.", labView: "sec-2", labLabel: "Open 433 MHz Security Lab →" },
-    { tag: "4G SMS", symptom: "4G SMS alert fails to send", cause: "SIM card still has a PIN lock, zero prepaid SMS load, weak cellular signal, or Master is powered only from weak USB.", fix: "Remove SIM PIN lock on a phone first, confirm SMS load, power Master from its 5V 4A supply, and tap Send Test Text under Settings.", labView: "sec-6", labLabel: "Try Send Test Text in Portal →" },
-    { tag: "Expansion", symptom: "Expansion add-on lines show disabled / not installed", cause: "Two stacked Expansion add-ons share the same bank address jumper, or no bank jumper is installed.", fix: "Verify each stacked add-on uses one unique bank setting (Lines 5–8, 9–12, or 13–16), then tap Check Hardware in Settings.", labView: "sec-4", labLabel: "Open Expansion Stacker →" },
-    { tag: "Password", symptom: "Forgot admin login password", cause: "Custom admin password was changed and forgotten.", fix: "Hold the Master service/reset button down for 5+ seconds to restore default credentials (admin / admin1234), unless physical reset lock was enabled under Access Security.", labView: "sec-6", labLabel: "Test Login Screen in Portal →" }
+    { tag: "Sensor", symptom: "Sensor reads 0.00 A even when appliances are ON", cause: "Both the Red Live wire AND Blue Neutral wire are inside the same CT clamp, so their equal and opposite magnetic fields cancel out to 0.00 A.", fix: "Switch OFF 220V AC, open the CT clamp, and re-clamp around ONLY the Red Live wire with the K -> L arrow pointing toward the house.", labView: "sec-4", labSub: "m4-ct", labLabel: "See CT Clamp Physics Lab →" },
+    { tag: "Wi-Fi", symptom: "GridGuard-Pole01 Wi-Fi network is missing", cause: "Field power-saving Wi-Fi Auto-Off Timer put the local Wi-Fi AP to sleep to save power and block unauthorized passersby.", fix: "Press the Master wake button briefly inside the pole enclosure (or text AP ON <PIN> from the registered alert mobile number if remote SMS wake is enabled).", labView: "sec-6", labSub: "m6-live", labLabel: "Inspect Access Security in Portal →" },
+    { tag: "433 MHz", symptom: "House shows TAMPER ALERT immediately", cause: "Wrong Meter ID (e.g. MTR-0001), mismatched 433 MHz radio channel, Slave box turned off, or missing 433 MHz antenna.", fix: "Verify the Slave Meter ID and RF Channel (Channel 1 default) match Customer Meters and Settings in Master, and confirm Slave power & antenna connections.", labView: "sec-2", labSub: "m2-rf", labLabel: "Open 433 MHz Security Lab →" },
+    { tag: "4G SMS", symptom: "4G SMS alert fails to send", cause: "SIM card still has a PIN lock, zero prepaid SMS load, weak cellular signal, or Master is powered only from weak USB.", fix: "Remove SIM PIN lock on a phone first, confirm SMS load, power Master from its 5V 4A supply, and tap Send Test Text under Settings.", labView: "sec-6", labSub: "m6-live", labLabel: "Try Send Test Text in Portal →" },
+    { tag: "Expansion", symptom: "Expansion add-on lines show disabled / not installed", cause: "Two stacked Expansion add-ons share the same bank address jumper, or no bank jumper is installed.", fix: "Verify each stacked add-on uses one unique bank setting (Lines 5–8, 9–12, or 13–16), then tap Check Hardware in Settings.", labView: "sec-4", labSub: "m4-units", labLabel: "Open Expansion Stacker →" },
+    { tag: "Password", symptom: "Forgot admin login password", cause: "Custom admin password was changed and forgotten.", fix: "Hold the Master service/reset button down for 5+ seconds to restore default credentials (admin / admin1234), unless physical reset lock was enabled under Access Security.", labView: "sec-6", labSub: "m6-live", labLabel: "Test Login Screen in Portal →" }
   ];
 
   let activeTsIdx = 0;
@@ -1041,7 +1063,7 @@
       "<h3>" + item.symptom + "</h3>" +
       '<div class="ts-block"><strong>Likely Cause</strong>' + item.cause + "</div>" +
       '<div class="ts-block" style="border-color:#a7f3d0;background:var(--green-soft);"><strong>Step-by-Step Fix</strong>' + item.fix + "</div>" +
-      '<a class="btn btn-primary btn-sm js-nav-link" href="#' + (VIEWS.find(function (v) { return v.id === item.labView; }).hash) + '" data-view="' + item.labView + '">' + item.labLabel + "</a>";
+      '<a class="btn btn-primary btn-sm js-nav-link" href="#' + (VIEWS.find(function (v) { return v.id === item.labView; }).hash) + '" data-view="' + item.labView + '" data-sub="' + (item.labSub || "") + '">' + item.labLabel + "</a>";
   }
 
   function renderTsList(query) {
@@ -1093,7 +1115,12 @@
     { id: 17, cat: "D", catName: "D. Reliability & Maintenance", q: "Q17. Can one pole handle more than 4 houses, and can field staff check it without bringing a laptop?", a: "<ul><li><strong>Easy growth:</strong> Adding up to <strong>3 Expansion Add-Ons</strong> scales one Master smoothly from 4 → 8 → 12 → 16 houses automatically.</li><li><strong>Phone-friendly maintenance:</strong> Any lineman can open <code>http://mngt-gridguard.com</code> on a phone to view live Amps, click <strong>Check Hardware</strong>, calibrate with <strong>Cal</strong>, sync the clock, test 4G SMS, and export Excel proof reports on-site.</li></ul>" },
     { id: 18, cat: "E", catName: "E. Real-World Limits & Future Upgrades", q: "Q18. Why doesn't GridGuard automatically cut off power to a thief's house the moment theft is detected?", a: "<p><strong>By design, automatic remote cutoffs carry serious safety, medical, and legal risks</strong> — cutting electricity to a home with medical equipment during a glitch or before physical inspection puts the utility at risk. GridGuard delivers reliable detection, dated proof logs, and instant alerts so trained linemen can inspect safely on-site. <em>(A relay cutoff can be added later if desired.)</em></p>" },
     { id: 19, cat: "E", catName: "E. Real-World Limits & Future Upgrades", q: "Q19. Why use GridGuard instead of replacing every household's meter with a pricey commercial smart meter?", a: "<p>Replacing every meter across a town is expensive — and smart meters inside houses <strong>still miss illegal jumper wires tapped before the meter</strong> unless the pole line is watched too. GridGuard works alongside existing analog or digital kWh meters at much lower cost with zero monthly home internet fees.</p>" },
-    { id: 20, cat: "E", catName: "E. Real-World Limits & Future Upgrades", q: "Q20. What are the system's current limitations, and what upgrades do you recommend for future researchers?", a: "<ul><li><strong>Current Limits:</strong> Built for standard single-phase 220V residential lines (4–16 houses/pole); requires 4G signal at the pole for SMS (buzzer &amp; logs still work offline); measures Amps to detect bypass tapping alongside existing billing meters.</li><li><strong>Future Upgrades:</strong> Add rechargeable backup battery / solar panel on Master, build a central utility map dashboard aggregating multiple poles, and expand to heavy three-phase commercial buildings.</li></ul>" }
+    { id: 20, cat: "E", catName: "E. Real-World Limits & Future Upgrades", q: "Q20. What are the system's current limitations, and what upgrades do you recommend for future researchers?", a: "<ul><li><strong>Current Limits:</strong> Built for standard single-phase 220V residential lines (4–16 houses/pole); requires 4G signal at the pole for SMS (buzzer &amp; logs still work offline); measures Amps to detect bypass tapping alongside existing billing meters.</li><li><strong>Future Upgrades:</strong> Add rechargeable backup battery / solar panel on Master, build a central utility map dashboard aggregating multiple poles, and expand to heavy three-phase commercial buildings.</li></ul>" },
+    { id: 21, cat: "F", catName: "F. Real-World Purpose, Origin & Consumer Benefits", q: "Q21. How did the idea for 'Watt a Theft!' (GridGuard) come about, and what real-world problem sparked it?", a: "<p><strong>It came directly from a widespread, hard-to-catch neighborhood reality:</strong></p><ul><li><strong>Hidden jumpers go unnoticed for months:</strong> Illegal taps are often tucked inside ceilings, behind walls, or only plugged in late at night — making manual pole-to-pole visual inspection slow, risky, and reactive.</li><li><strong>Delayed discovery without hard proof:</strong> Electric utilities and cooperatives typically discover non-technical losses only months later on monthly feeder audits, with no timestamped proof of which line was tapped or when.</li><li><strong>Automated pole-level watchdog:</strong> Instead of waiting for complaints or blind house checks, GridGuard continuously compares pole output vs. meter input 24/7 and automatically alerts linemen with exact time, pole number, and missing Amps.</li></ul>" },
+    { id: 22, cat: "F", catName: "F. Real-World Purpose, Origin & Consumer Benefits", q: "Q22. Doesn't an anti-theft system only help the electric company? How does it actually benefit ordinary, honest consumers too?", a: "<p><strong>Stopping electricity theft directly protects honest paying families in four major ways:</strong></p><ol><li><strong>Helps lower shared Systems Loss on monthly bills:</strong> Under utility billing rules (such as the <em>Systems Loss Charge</em> in the Philippines under RA 7832 / EPIRA), part of unbilled stolen electricity is legally recovered across all paying customers. Catching jumpers directly reduces unfair pass-on losses for honest households.</li><li><strong>Prevents residential electrical fires &amp; electrocution:</strong> Illegal jumpers are usually undersized, un-fused, and poorly taped — overheating wires and causing deadly fires that threaten innocent neighboring homes.</li><li><strong>Prevents neighborhood brownouts &amp; burnt appliances:</strong> Hidden heavy illegal loads (like air conditioners or welding shops) overload street transformers, causing low-voltage brownouts, flickering lights, and damaged refrigerators for everyone on the block.</li><li><strong>Protects honest homeowners from secret neighbor taps:</strong> Continuous pole-vs-meter logs quickly reveal if someone secretly spliced onto an honest customer's drop wire and prove the homeowner's own usage is legitimate.</li></ol>" },
+    { id: 23, cat: "F", catName: "F. Real-World Purpose, Origin & Consumer Benefits", q: "Q23. How does this system help electric cooperatives, utility linemen, and local communities in daily operations?", a: "<ul><li><strong>Targeted, safer field dispatch:</strong> Instead of climbing poles and checking 50 houses blindly, linemen receive a 4G SMS pinpointing the exact Pole No., Customer/Line, time, and missing Amps.</li><li><strong>Fair, objective evidence:</strong> Timestamped Excel/CSV event logs replace guesswork and 'he-said / she-said' arguments during utility inspections.</li><li><strong>Affordable for local electric cooperatives:</strong> One Master unit covers 4 to 16 houses with only ONE SIM card and works alongside existing kWh meters — keeping deployment practical even for barangays and subdivisions.</li></ul>" },
+    { id: 24, cat: "F", catName: "F. Real-World Purpose, Origin & Consumer Benefits", q: "Q24. What if someone only connects an illegal jumper late at night (for example, 11 PM to 4 AM) and removes it before morning?", a: "<p><strong>GridGuard watches 24/7 even when inspectors are asleep:</strong> The moment a nighttime jumper lasts more than ~10 seconds, Master sends a 4G SMS alert and permanently saves the exact date, time, and missing Amps in flash memory using its coin-battery Real-Time Clock. Even if the wire is removed before sunrise, the utility still has clear historical proof of recurring nighttime theft.</p>" },
+    { id: 25, cat: "F", catName: "F. Real-World Purpose, Origin & Consumer Benefits", q: "Q25. How does GridGuard stay fair to honest customers and protect household privacy?", a: "<ul><li><strong>Zero privacy intrusion:</strong> GridGuard measures only total current flow (Amps) — it has no cameras, no microphones, never identifies private appliances, and never connects to your home Wi-Fi or personal internet.</li><li><strong>No harsh automatic power cutoffs:</strong> Alerts trained utility personnel to inspect first rather than blindly cutting power to homes that may rely on medical devices or simply have a wiring fault.</li><li><strong>Fair tolerance &amp; outage immunity:</strong> Built-in <code>0.50 A</code> allowance, ~10-second surge filtering, and automatic <code>OFFLINE</code> blackout recognition shield honest households from false accusations.</li></ul>" }
   ];
 
   const MCQ_DATA = [
@@ -1126,6 +1153,12 @@
       opts: ["Changing Wi-Fi SSID daily", "Using a shared HMAC secret password stamp PLUS a fresh one-time check number (Nonce) every poll", "Turning off the buzzer", "Using Bluetooth pairing"],
       ans: 1,
       exp: "Every poll carries a fresh changing Nonce and HMAC stamp, so replayed packets are rejected immediately — and jamming 433 MHz under load triggers a TAMPER ALERT."
+    },
+    {
+      q: "6. Beyond helping the electric utility, how does stopping electricity theft with GridGuard directly benefit honest, paying consumers?",
+      opts: ["It only benefits the electric company", "It automatically gives free electricity to neighbors", "It helps reduce shared Systems Loss charges on bills, prevents hazardous jumper fires, stabilizes street transformer voltage, and protects honest lines from secret taps", "It replaces every home's kWh billing meter"],
+      ans: 2,
+      exp: "Stolen power drives up shared Systems Loss charges, overloads neighborhood transformers (causing voltage drops & damaged appliances), and creates severe fire hazards from un-fused jumper wires."
     }
   ];
 
@@ -1144,6 +1177,7 @@
 
   let qaCat = "all";
   let qaQuery = "";
+  let selectedQaId = 21;
   let fcIndex = 0;
   let fcDeck = QA_DATA.slice();
 
@@ -1156,33 +1190,81 @@
     });
   }
 
-  function renderQaList() {
-    const list = getFilteredQa();
-    const wrap = $("qaListView");
-    if (list.length === 0) {
-      wrap.innerHTML = '<div style="padding:18px;text-align:center;color:var(--text-soft);">No questions match that search filter.</div>';
+  function renderQaReader(list) {
+    const reader = $("qaReader");
+    if (!reader) return;
+    if (!list.length) {
+      reader.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-soft);">No questions match that filter.</div>';
       return;
     }
-    wrap.innerHTML = "";
+    let idx = list.findIndex(function (x) { return x.id === selectedQaId; });
+    if (idx < 0) { idx = 0; selectedQaId = list[0].id; }
+    const item = list[idx];
+    const isM = mastered.has(item.id);
+    reader.innerHTML =
+      '<div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+      '<span class="pill pill-blue">' + item.catName + "</span>" +
+      '<span class="mono" style="font-size:.78rem;color:var(--text-soft);">Question ' + (idx + 1) + " of " + list.length + "</span></div>" +
+      "<h3>" + item.q + "</h3>" +
+      '<div class="qa-reader-body">' + item.a + "</div>" +
+      "</div>" +
+      '<div class="qa-meta-bar">' +
+      '<button type="button" id="btnReaderMaster" class="btn btn-sm ' + (isM ? "btn-emerald" : "btn-outline") + '">' + (isM ? "✓ Mastered (Click to Unmark)" : "Mark as Mastered ✓") + "</button>" +
+      '<div style="display:flex;gap:6px;">' +
+      '<button type="button" id="btnReaderPrev" class="btn btn-outline btn-sm">← Prev Q</button>' +
+      '<button type="button" id="btnReaderNext" class="btn btn-primary btn-sm">Next Q →</button>' +
+      "</div></div>";
+
+    $("btnReaderMaster").addEventListener("click", function () {
+      if (mastered.has(item.id)) mastered.delete(item.id); else mastered.add(item.id);
+      saveMastery();
+      renderQaList();
+      renderFlashcard();
+    });
+    $("btnReaderPrev").addEventListener("click", function () {
+      selectedQaId = list[(idx - 1 + list.length) % list.length].id;
+      renderQaList();
+    });
+    $("btnReaderNext").addEventListener("click", function () {
+      selectedQaId = list[(idx + 1) % list.length].id;
+      renderQaList();
+    });
+  }
+
+  function renderQaList() {
+    const list = getFilteredQa();
+    const idxWrap = $("qaIndex");
+    if (!idxWrap) return;
+    if (list.length === 0) {
+      idxWrap.innerHTML = '<div style="padding:18px;text-align:center;color:var(--text-soft);">No questions match that filter.</div>';
+      renderQaReader([]);
+      return;
+    }
+    if (!list.some(function (x) { return x.id === selectedQaId; })) selectedQaId = list[0].id;
+    idxWrap.innerHTML = "";
     list.forEach(function (item) {
       const isM = mastered.has(item.id);
-      const card = document.createElement("div");
-      card.className = "qa-item" + (isM ? " mastered" : "");
-      card.innerHTML =
-        '<button type="button" class="qa-q"><span>' + item.q + '</span><span style="flex-shrink:0;font-size:.78rem;color:var(--blue);">' + (isM ? "✓ Mastered" : "Answer ▾") + "</span></button>" +
-        '<div class="qa-a">' + item.a +
-        '<div class="qa-meta-bar"><span style="color:var(--text-soft);">' + item.catName + '</span>' +
-        '<button type="button" class="btn btn-sm ' + (isM ? "btn-emerald" : "btn-outline") + ' js-mark-qa">' + (isM ? "✓ Mastered (Click to Unmark)" : "Mark as Mastered ✓") + "</button></div></div>";
-      card.querySelector(".qa-q").addEventListener("click", function () { card.classList.toggle("open"); });
-      card.querySelector(".js-mark-qa").addEventListener("click", function (e) {
-        e.stopPropagation();
-        if (mastered.has(item.id)) mastered.delete(item.id); else mastered.add(item.id);
-        saveMastery();
+      const isAct = item.id === selectedQaId;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "qa-pick" + (isAct ? " active" : "") + (isM ? " mastered" : "");
+      b.innerHTML = "<span>" + item.q + '</span>' + (isM ? '<span style="color:var(--green);flex-shrink:0;">✓</span>' : "");
+      b.addEventListener("click", function () {
+        selectedQaId = item.id;
         renderQaList();
-        renderFlashcard();
       });
-      wrap.appendChild(card);
+      idxWrap.appendChild(b);
     });
+    renderQaReader(list);
+  }
+
+  function renderPrintAll() {
+    const el = $("qaPrintAll");
+    if (!el) return;
+    el.innerHTML = QA_DATA.map(function (item) {
+      return '<div class="qa-print-card"><h4>' + item.q + "</h4>" + item.a + "</div>";
+    }).join("");
   }
 
   function renderFlashcard() {
@@ -1215,11 +1297,11 @@
   function renderMcq() {
     const box = $("mcqContainer");
     if (mcqIdx >= MCQ_DATA.length) {
-      const pass = mcqScore >= 4;
+      const pass = mcqScore >= 5;
       box.innerHTML =
         '<span class="pill ' + (pass ? "pill-ok" : "pill-warn") + '" style="margin-bottom:10px;">Mock Defense Complete</span>' +
         '<h3 style="margin:0 0 8px;">Your Score: ' + mcqScore + " / " + MCQ_DATA.length + "</h3>" +
-        '<p style="color:var(--text-muted);margin:0 0 16px;">' + (pass ? "Excellent! You have strong command of GridGuard's core electrical, security, and field-defense concepts." : "Good practice! Review the explanations or try Flashcard mode to hit 5/5 before defense day.") + "</p>" +
+        '<p style="color:var(--text-muted);margin:0 0 16px;">' + (pass ? "Excellent! You have strong command of GridGuard's electrical, security, consumer-impact, and field-defense concepts." : "Good practice! Review the explanations or try Flashcard mode to hit 6/6 before defense day.") + "</p>" +
         '<button type="button" id="btnMcqRestart" class="btn btn-primary btn-sm">Retake Mock Panelist Quiz</button>';
       $("btnMcqRestart").addEventListener("click", function () { mcqIdx = 0; mcqScore = 0; mcqAnswered = false; renderMcq(); });
       return;
@@ -1227,7 +1309,7 @@
     const item = MCQ_DATA[mcqIdx];
     mcqAnswered = false;
     box.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span class="pill pill-blue">Mock Panelist Question ' + (mcqIdx + 1) + " / " + MCQ_DATA.length + '</span><span class="mono" style="font-size:.82rem;color:var(--text-soft);">Score: ' + mcqScore + "</span></div>" +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><span class="pill pill-blue">Mock Panelist Question ' + (mcqIdx + 1) + " / " + MCQ_DATA.length + '</span><span id="mcqScoreVal" class="mono" style="font-size:.82rem;color:var(--text-soft);">Score: ' + mcqScore + "</span></div>" +
       '<h3 style="margin:0 0 8px;font-size:1.08rem;">' + item.q + "</h3>" +
       '<div class="mcq-opts">' + item.opts.map(function (o, i) {
         return '<button type="button" class="mcq-opt" data-opt="' + i + '">' + String.fromCharCode(65 + i) + ". " + o + "</button>";
@@ -1241,7 +1323,10 @@
         mcqAnswered = true;
         const pick = Number(b.getAttribute("data-opt"));
         const ok = pick === item.ans;
-        if (ok) mcqScore += 1;
+        if (ok) {
+          mcqScore += 1;
+          if ($("mcqScoreVal")) $("mcqScoreVal").textContent = "Score: " + mcqScore;
+        }
         box.querySelectorAll(".mcq-opt").forEach(function (x, i) {
           x.disabled = true;
           if (i === item.ans) x.classList.add("correct");
@@ -1279,19 +1364,11 @@
     renderFlashcard();
   });
 
-  let expandedAll = false;
-  $("btnExpandAll").addEventListener("click", function () {
-    expandedAll = !expandedAll;
-    document.querySelectorAll("#qaListView .qa-item").forEach(function (c) { c.classList.toggle("open", expandedAll); });
-    $("btnExpandAll").textContent = expandedAll ? "Collapse All" : "Expand All";
-  });
-
   function setQaMode(mode) {
     $("qaListView").classList.toggle("hidden", mode !== "list");
     $("qaQuizView").classList.toggle("hidden", mode !== "quiz");
     $("qaMcqView").classList.toggle("hidden", mode !== "mcq");
     $("qaFilterBar").classList.toggle("hidden", mode === "mcq");
-    $("btnExpandAll").classList.toggle("hidden", mode !== "list");
     $("btnModeList").className = "btn btn-sm " + (mode === "list" ? "btn-primary" : "btn-outline");
     $("btnModeQuiz").className = "btn btn-sm " + (mode === "quiz" ? "btn-primary" : "btn-outline");
     $("btnModeMcq").className = "btn btn-sm " + (mode === "mcq" ? "btn-emerald" : "btn-outline");
@@ -1331,6 +1408,7 @@
 
   saveMastery();
   renderQaList();
+  renderPrintAll();
   renderFlashcard();
   renderMcq();
 
