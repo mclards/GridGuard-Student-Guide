@@ -65,7 +65,7 @@ GridGuard does more than catch illegal jumper wires — it also recognizes when 
 | **2. Illegal Tap ("Jumper")** | `5.60 A` leaving pole | `1.18 A` entering house | **THEFT ALERT (Red)** — `4.42 A` is missing before the meter! Buzzer alarms, log saves, and **4G SMS is sent**. |
 | **3. Unplugged / Tampered Box Under Load** | `2.81 A` still flowing | House box stops replying | **TAMPER ALERT (Red)** — Shutting off, unplugging, or blocking the house box while electricity flows won't hide theft! |
 | **4. Real Power Outage / Line Disconnected** | `0.00 A` (no flow) | House box is powered off | **OFFLINE (Gray)** — Marked offline cleanly during a blackout or utility disconnect with **no false alarm** and **no SMS spam**. |
-| **5. Master Enclosure Cover Opened** | Optional lid tamper switch (`J_TMP`) triggers | — | **SECURITY ALERT** — Logs the exact date/time and sends a **4G SMS alert** when armed. |
+| **5. Master Enclosure Cover Opened** | Optional fail-safe NC lid switch (`J_TMP`) triggers | — | **SECURITY ALERT** — Logs the exact date/time and sends a **4G SMS alert** when armed (pauses cleanly during **Timed Service Mode** for authorized maintenance). |
 
 ---
 
@@ -170,7 +170,7 @@ GridGuard uses **three modular units** so outdoor installation stays neat, weath
 
 ![GridGuard Access Security Tab](images/web_portal/web_security.png)
 
-- Toggle between **Always On** (bench demos) and **Button / Timer Auto-Sleep** (field security), update passwords, turn on optional Master enclosure cover alerts, or enable **Remote Wi-Fi On/Off by SMS**.
+- Toggle between **Always On** (bench demos) and **Button / Timer Auto-Sleep** (field security), update passwords, arm the optional Master enclosure cover-open alarm (`J_TMP`), start **Timed Service Mode** during maintenance (auto-rearms 10s after cover closes or on timeout), or enable **Remote SMS Commands** (`AP ON/OFF <PIN>` and `SERVICE ON/OFF <PIN>`).
 
 ---
 
@@ -183,6 +183,7 @@ GridGuard uses **three modular units** so outdoor installation stays neat, weath
 | **House shows `TAMPER ALERT` right away** | Wrong Meter ID (`MTR-0001`), wrong radio channel, or Slave box turned off | Verify the house Meter ID and channel (`1`) match **Customer Meters** and **Settings**, and check Slave power & antennas. |
 | **4G SMS fails to send** | SIM has PIN lock, zero SMS load, or weak cellular signal | Remove SIM PIN on a phone first, check prepaid SMS load, and test with **`Send Test Text`**. |
 | **Expansion add-on shows disabled** | Duplicate or missing address setting on stacked add-on | Verify each stacked add-on uses a unique bank setting, then click **Check Hardware**. |
+| **Master cover alarm rings during maintenance** | Optional fail-safe NC lid switch (`J_TMP`) is armed | Start **Timed Service Mode** (30 min) under **Access Security** or text **`SERVICE ON <PIN>`** from the alert number; it pauses cover-open buzzer/SMS and auto-rearms 10s after the cover closes. |
 | **Forgot admin login password** | Changed password lost | Hold the Master reset button down for **5+ seconds** to restore default login (`admin` / `admin1234`). |
 
 ---
@@ -308,7 +309,7 @@ Because **GridGuard works completely offline outdoors** and doesn't rely on an i
 
 #### Q21. How do you stop text-alert spamming (draining SIM load) and keep neighbors out of the Master's Wi-Fi dashboard?
 - **No SMS flooding:** Once a theft text goes out for a house, GridGuard waits through a cooldown timer (**`5 minutes` default**) before sending another text for that same line, and groups alerts neatly when cellular signal drops and comes back.
-- **Locked-down Wi-Fi portal:** Under **Access Security**, outdoor Master units keep Wi-Fi **OFF by default** until a lineman presses the button inside the locked pole cabinet (or sends an authorized **SMS Wake PIN**). Wrong logins lock out for 5 minutes after 5 failed tries, only 1 device can sign in at a time, and you can hide the Wi-Fi name from nearby phones and change passwords anytime.
+- **Locked-down Wi-Fi portal & Timed Service Mode:** Under **Access Security**, outdoor Master units keep Wi-Fi **OFF by default** until a lineman presses the button inside the locked enclosure (or sends `AP ON <PIN>` from the alert number). Wrong logins lock out for 5 minutes after 5 failed tries, only 1 device can sign in at a time, and you can hide the Wi-Fi name and change passwords anytime. During maintenance, **Timed Service Mode** (Portal button or `SERVICE ON <PIN>` SMS) pauses cover-open buzzer/SMS, logs `SERVICE_START`/`SERVICE_END`, and auto-rearms 10 seconds after closing the cover or on timeout.
 
 ---
 
@@ -317,9 +318,9 @@ Because **GridGuard works completely offline outdoors** and doesn't rely on an i
 #### Q22. What happens if power completely goes out at the street pole? Are saved names, passwords, and theft history erased?
 **No:** Everything important (customer list, alert limits, passwords, and saved theft history) is stored in **permanent built-in memory (like a flash drive inside the chip)** so nothing is lost during blackouts, while the coin battery keeps the clock running accurately.
 
-#### Q23. Can one pole handle more than 4 houses, and can field staff check it without bringing a laptop?
+#### Q23. Can one pole handle more than 4 houses, and how do field technicians maintain it without false cover-open alarms?
 - **Easy growth:** Master covers 4 houses by default, and adding up to **3 Expansion Add-Ons** scales smoothly to **8, 12, or 16 houses per pole** — detected automatically.
-- **Phone-friendly maintenance:** Any lineman can use a phone on **`http://mngt-gridguard.com`** to check live Amps, run **`Check Hardware`**, calibrate readings (**`Cal`**), sync the clock (**`Sync Clock to Device`**), test 4G texting (**`Send Test Text`**), and export Excel reports (**`Export Excel`**) right on-site.
+- **Phone-friendly maintenance & Timed Service Mode:** Any lineman can use a phone on **`http://mngt-gridguard.com`** to check live Amps, run **`Check Hardware`**, calibrate readings (**`Cal`**), sync the clock (**`Sync Clock to Device`**), test 4G texting (**`Send Test Text`**), export Excel reports (**`Export Excel`**), and activate **Timed Service Mode** (30 min default via portal or `SERVICE ON <PIN>` SMS) so opening the Master cover during maintenance pauses cover-open buzzer/SMS while theft detection stays active, and automatically re-arms 10 seconds after the cover closes or when the timer expires.
 
 ---
 

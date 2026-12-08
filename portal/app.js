@@ -1,6 +1,6 @@
 (function(){
 const $=id=>document.getElementById(id),val=id=>$(id).value,setVal=(id,v)=>{$(id).value=v},on=(id,ev,fn)=>$(id).addEventListener(ev,fn),toastEl=$("globalToast");
-let cachedCustomers=[],lastTelemetry=[],maxChannels=16,adsChipMask=0,biasOkMask=0,installedCtMask=15,ctMaskDirty=false,showAbsentChips=false,lastCapSig="",confirmResolver=null;
+let cachedCustomers=[],lastTelemetry=[],maxChannels=16,adsChipMask=0,biasOkMask=0,installedCtMask=15,ctMaskDirty=false,showAbsentChips=false,lastCapSig="",confirmResolver=null,svcModeActive=false;
 
 function showToast(msg,isError){
 toastEl.textContent=msg;
@@ -32,17 +32,17 @@ return api(url,{method:method||"POST",headers:{"Content-Type":"application/json"
 
 function normPhone(raw){const t=raw.trim();return /^09\d{9}$/.test(t)?t.replace(/^0/,"+63"):t}
 function popcount(m){let c=0;for(let i=0;i<maxChannels;i++)if(m&(1<<i))c++;return c}
-const EVENT_MAP={OK:"NORMAL",CLEARED:"RESOLVED",THEFT:"THEFT ALERT",OFFLINE_TAMPER:"TAMPER ALERT",OFFLINE:"OFFLINE",DISABLED:"PAUSED",LOGIN_OK:"SIGNED IN",AUTH_FAIL:"FAILED LOGIN",AUTH_LOCKOUT:"LOGIN LOCKED",SECURITY_CHANGE:"SECURITY UPDATED",HOTLINE_CHANGE:"NUMBER CHANGED",LOG_CLEARED:"LOGS CLEARED",AP_WAKE_SMS:"WI-FI ON (TEXT)",AP_WAKE_BTN:"WI-FI ON (BTN)",AP_SLEEP:"WI-FI OFF",FACTORY_RESET:"FACTORY RESET",RESET_BLOCKED:"RESET BLOCKED",BOX_TAMPER:"BOX OPENED",METER_DISABLED:"METER PAUSED",METER_DELETED:"METER REMOVED",TEST_SMS:"TEST TEXT"};
+const EVENT_MAP={OK:"NORMAL",CLEARED:"RESOLVED",THEFT:"THEFT ALERT",OFFLINE_TAMPER:"TAMPER ALERT",OFFLINE:"OFFLINE",DISABLED:"PAUSED",LOGIN_OK:"SIGNED IN",AUTH_FAIL:"FAILED LOGIN",AUTH_LOCKOUT:"LOGIN LOCKED",SECURITY_CHANGE:"SECURITY UPDATED",HOTLINE_CHANGE:"NUMBER CHANGED",LOG_CLEARED:"LOGS CLEARED",AP_WAKE_SMS:"WI-FI ON (TEXT)",AP_WAKE_BTN:"WI-FI ON (BTN)",AP_SLEEP:"WI-FI OFF",FACTORY_RESET:"FACTORY RESET",RESET_BLOCKED:"RESET BLOCKED",BOX_TAMPER:"BOX OPENED",SERVICE_START:"SERVICE START",SERVICE_END:"SERVICE END",METER_DISABLED:"METER PAUSED",METER_DELETED:"METER REMOVED",TEST_SMS:"TEST TEXT"};
 function stateTag(st){
 const lbl=esc(EVENT_MAP[st]||String(st||"").replace(/_/g," "));
-if(["OK","CLEARED","LOGIN_OK","AP_WAKE_SMS","AP_WAKE_BTN"].indexOf(st)>=0)return'<span class="tag tag-ok">'+lbl+"</span>";
+if(["OK","CLEARED","LOGIN_OK","AP_WAKE_SMS","AP_WAKE_BTN","SERVICE_END"].indexOf(st)>=0)return'<span class="tag tag-ok">'+lbl+"</span>";
 if(["THEFT","OFFLINE_TAMPER","AUTH_LOCKOUT","BOX_TAMPER","RESET_BLOCKED"].indexOf(st)>=0)return'<span class="tag tag-err">'+lbl+"</span>";
-if(["OFFLINE","AUTH_FAIL","HOTLINE_CHANGE","LOG_CLEARED","FACTORY_RESET","METER_DISABLED","METER_DELETED","AP_SLEEP"].indexOf(st)>=0)return'<span class="tag tag-warn">'+lbl+"</span>";
+if(["OFFLINE","AUTH_FAIL","HOTLINE_CHANGE","LOG_CLEARED","FACTORY_RESET","METER_DISABLED","METER_DELETED","AP_SLEEP","SERVICE_START"].indexOf(st)>=0)return'<span class="tag tag-warn">'+lbl+"</span>";
 return'<span class="tag tag-muted">'+lbl+"</span>";
 }
 function rowCls(st){
 if(["THEFT","OFFLINE_TAMPER","AUTH_LOCKOUT","BOX_TAMPER","RESET_BLOCKED"].indexOf(st)>=0)return' class="row-alert"';
-if(["OFFLINE","AUTH_FAIL","HOTLINE_CHANGE","LOG_CLEARED","FACTORY_RESET","METER_DISABLED","METER_DELETED"].indexOf(st)>=0)return' class="row-warn"';
+if(["OFFLINE","AUTH_FAIL","HOTLINE_CHANGE","LOG_CLEARED","FACTORY_RESET","METER_DISABLED","METER_DELETED","SERVICE_START"].indexOf(st)>=0)return' class="row-warn"';
 return"";
 }
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
@@ -133,7 +133,9 @@ if($("custCapHint"))$("custCapHint").textContent=(s.customers||[]).length+" / "+
 const pAlarm=$("pillAlarm");
 if(s.tamperActive){pAlarm.textContent="BOX OPENED";pAlarm.className="tag tag-err"}
 else if(s.alarmActive){pAlarm.textContent="ALERT ACTIVE";pAlarm.className="tag tag-err"}
+else if(s.serviceModeActive){pAlarm.textContent="SERVICE MODE";pAlarm.className="tag tag-warn"}
 else{pAlarm.textContent="ALL NORMAL";pAlarm.className="tag tag-ok"}
+renderServiceUi(s);
 if($("tab-security")&&$("tab-security").classList.contains("active"))renderSecStatusFromPoll(s);
 const pGsm=$("pillGsm"),lGsm=$("lblGsm");
 const op=String(s.gsmOperator||"").trim().toUpperCase();
@@ -447,11 +449,44 @@ closeModal("advSettingsModal");showToast("Advanced tuning saved.",false);refresh
 });
 
 function fmtMmSs(sec){const s=Math.max(0,Number(sec||0)),m=Math.floor(s/60),r=s%60;return m+"m "+String(r).padStart(2,"0")+"s"}
-function updateSmsHint(){const pin=val("secWakePin").trim()||"123456";$("secSmsHint").innerHTML="Text <code>AP ON "+esc(pin)+"</code> or <code>AP OFF "+esc(pin)+"</code> from the alert number"}
+function updateSmsHint(){const pin=val("secWakePin").trim()||"123456";$("secSmsHint").innerHTML="Text <code>AP ON "+esc(pin)+"</code>, <code>AP OFF "+esc(pin)+"</code>, <code>SERVICE ON "+esc(pin)+"</code>, or <code>SERVICE OFF "+esc(pin)+"</code> from the alert number"}
+function renderServiceUi(s){
+svcModeActive=Boolean(s.serviceModeActive);
+const rem=Number(s.serviceModeRemainingSec||0),covOpen=Boolean(s.enclosureCoverOpen),tamperOn=Boolean(s.tamperActive),armed=Boolean(s.enclosureTamperEnabled);
+const ban=$("serviceBanner"),bTitle=$("svcBannerTitle"),bDesc=$("svcBannerDesc"),bBtn=$("btnSvcBannerAct");
+if(ban&&bTitle&&bDesc&&bBtn){
+if(svcModeActive){
+ban.className="svc-banner";
+bTitle.textContent="SERVICE MODE: "+fmtMmSs(rem)+" LEFT";
+bDesc.textContent=covOpen?"Master cover is OPEN (buzzer & tamper SMS paused). Auto-rearms 10s after cover closes.":"Master cover tamper paused. Auto-rearms 10s after cover closes again or when timer ends.";
+bBtn.textContent="End Service Mode";bBtn.className="btn btn-sm btn-secondary";
+}else if(tamperOn){
+ban.className="svc-banner is-tamper";
+bTitle.textContent="MASTER COVER OPENED";
+bDesc.textContent="Tamper buzzer & 4G security alert active. Doing authorized maintenance?";
+bBtn.textContent="Start Service Mode (30m)";bBtn.className="btn btn-sm btn-primary";
+}else{
+ban.className="svc-banner hidden";
+}
+}
+const badge=$("secSvcBadge"),sub=$("secSvcSub"),tog=$("btnToggleSvcMode"),dur=$("secSvcDur");
+if(badge&&sub&&tog&&dur){
+if(svcModeActive){
+badge.textContent="ACTIVE - "+fmtMmSs(rem);badge.className="tag tag-warn";
+sub.textContent=(covOpen?"Cover OPEN (alarm paused). ":"Cover closed - ready to open. ")+"Auto-rearms 10s after cover closes again or when the timer ends.";
+tog.textContent="End Service Mode";tog.className="btn btn-danger btn-sm";dur.disabled=true;
+}else{
+badge.textContent=armed?"ARMED":"STANDBY";badge.className="tag "+(armed?"tag-ok":"tag-muted");
+sub.textContent="Pauses Master cover-open buzzer & SMS while working inside the box. Auto-rearms 10s after cover closes or when the timer ends.";
+tog.textContent="Start Service Mode";tog.className="btn btn-secondary btn-sm";dur.disabled=false;
+}
+}
+}
 function renderSecStatusFromPoll(s){
 const wEl=$("secDefaultWarn");
 if(!wEl)return;
 wEl.classList.toggle("hidden",!s.usingDefaultCreds);
+renderServiceUi(s);
 }
 
 function syncSecurityVisibility(){
@@ -598,6 +633,28 @@ catch(err){showToast(err.message,true)}
 on("btnApOff","click",async()=>{
 if(!await askConfirm("Turn Off Local Wi-Fi?","Are you sure you want to turn off local Wi-Fi now? You can turn it back on using the pole's service button or by texting AP ON <PIN> from the alert number.",true))return;
 try{await postJson("/api/security/ap",{action:"off"});showToast("Turning off local Wi-Fi.",false)}
+catch(err){showToast(err.message,true)}
+});
+async function setServiceMode(start,durMin){
+const body=start?{action:"start",durationMin:Number(durMin||30)}:{action:"stop"};
+const res=await postJson("/api/security/service-mode",body);
+showToast(start?("Service Mode active for "+Number(durMin||30)+" min. Cover tamper paused."):"Service Mode ended. Cover tamper protection re-armed.",false);
+renderServiceUi(Object.assign({enclosureTamperEnabled:$("secBoxSw")?$("secBoxSw").checked:false},res));
+refreshStatus();
+if($("tab-logs")&&$("tab-logs").classList.contains("active"))loadLogs();
+}
+on("btnToggleSvcMode","click",async()=>{
+try{
+if(svcModeActive){
+await setServiceMode(false);
+}else{
+const d=Number(val("secSvcDur")||30);
+await setServiceMode(true,d);
+}
+}catch(err){showToast(err.message,true)}
+});
+on("btnSvcBannerAct","click",async()=>{
+try{await setServiceMode(!svcModeActive,30)}
 catch(err){showToast(err.message,true)}
 });
 
@@ -812,9 +869,9 @@ window.addEventListener("resize",hideTip);
 ["secApHidden","Hides the Wi-Fi name from public Wi-Fi lists so only staff who know the exact name can connect."],
 ["secSmsAlerts","Sends a text alert to the alert number if someone gets locked out, clears logs, changes the alert number, or opens the box."],
 ["secResetLock","Stops anyone from resetting the passwords using the physical button on the pole unit."],
-["secBoxSw","Triggers an alarm and sends a text alert if the weatherproof pole box cover is opened."],
-["secSmsWake","Lets the alert mobile number turn pole Wi-Fi on or off by sending a text with the PIN."],
-["secWakePin","Secret 4 to 12 digit number included in the text message to turn Wi-Fi on or off."],
+["secBoxSw","Triggers an alarm and sends a text alert if the Master enclosure cover is opened. Use Timed Service Mode below during maintenance."],
+["secSmsWake","Lets the alert mobile number run AP ON/OFF and SERVICE ON/OFF commands by text message with the PIN."],
+["secWakePin","Secret 4 to 12 digit number included in authorized text commands (AP ON/OFF and SERVICE ON/OFF)."],
 ["secConfirmText","Type CONFIRM in capital letters to save changes to your security settings."]
 ].forEach(x=>addTip(x[0],x[1]));
 }

@@ -560,8 +560,8 @@
         <article class="scenario-card sc-warn" data-hover-dt="boxTamper">
           <span class="pill pill-warn">5. SECURITY</span>
           <h3>Master Cover Opened</h3>
-          <div class="sc-metrics"><span>Cover: OPEN</span><span>Armed: YES</span></div>
-          <p>Optional enclosure lid switch (<code>J_TMP</code>) logs the event and texts a 4G alert if someone opens the Master box cover.</p>
+          <div class="sc-metrics"><span>Cover: OPEN</span><span>NC Switch: J_TMP</span></div>
+          <p>Fail-safe NC lid switch logs &amp; texts a 4G alert when opened — paused safely during <strong>Timed Service Mode</strong> (<code>SERVICE ON/OFF &lt;PIN&gt;</code>) with 10s close auto-rearm.</p>
           <button type="button" class="btn btn-primary btn-sm js-load-portal" data-portal="boxTamper">Trigger in Portal →</button>
         </article>
       </div>
@@ -742,6 +742,7 @@
           <button type="button" class="tbtn tbtn-red js-portal-sc" data-sc="tamper">Tamper</button>
           <button type="button" class="tbtn js-portal-sc" data-sc="offline">Outage</button>
           <button type="button" class="tbtn tbtn-red js-portal-sc" data-sc="boxTamper">Cover Open</button>
+          <button type="button" class="tbtn tbtn-amber js-portal-sc" data-sc="serviceMode">Service Mode</button>
         </div>
         <div class="toolbar-group">
           <button id="btnPortalExp" type="button" class="tbtn">Boards: 1/4</button>

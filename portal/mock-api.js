@@ -46,6 +46,11 @@
       rfType: "HC-12",
       rfRssi: -64,
       tamperActive: false,
+      enclosureCoverOpen: false,
+      serviceModeActive: false,
+      serviceModeUntilMs: 0,
+      serviceModeSawOpen: false,
+      serviceModeClosedSinceMs: 0,
       gsmPending: 0,
       activeScenario: "default",
       calJobId: 0,
@@ -279,12 +284,55 @@
     }
   }
 
+  function tickServiceMode() {
+    if (!ST.serviceModeActive) return 0;
+    const now = Date.now();
+    const remMs = Number(ST.serviceModeUntilMs || 0) - now;
+    if (remMs <= 0) {
+      ST.serviceModeActive = false;
+      ST.serviceModeUntilMs = 0;
+      ST.serviceModeSawOpen = false;
+      ST.serviceModeClosedSinceMs = 0;
+      pushLog("SERVICE_END", "SYSTEM", ST.cfg.adminUser, 0, 0, 0, "Service Mode timer expired - cover tamper re-armed");
+      if (ST.cfg.enclosureTamperEnabled && ST.enclosureCoverOpen) ST.tamperActive = true;
+      saveState(ST);
+      return 0;
+    }
+    if (ST.enclosureCoverOpen) {
+      ST.serviceModeSawOpen = true;
+      ST.serviceModeClosedSinceMs = 0;
+    } else if (ST.serviceModeSawOpen) {
+      if (!ST.serviceModeClosedSinceMs) {
+        ST.serviceModeClosedSinceMs = now;
+      } else if (now - ST.serviceModeClosedSinceMs >= 10000) {
+        ST.serviceModeActive = false;
+        ST.serviceModeUntilMs = 0;
+        ST.serviceModeSawOpen = false;
+        ST.serviceModeClosedSinceMs = 0;
+        pushLog("SERVICE_END", "ENCLOSURE", ST.cfg.adminUser, 0, 0, 0, "Master cover closed - Service Mode auto-rearmed");
+        saveState(ST);
+        return 0;
+      }
+    }
+    return Math.max(0, Math.ceil(remMs / 1000));
+  }
+
   function applyScenario(name) {
     ST.activeScenario = name;
     ST.tamperActive = false;
     ST.gsmPending = 0;
+    if (name !== "boxTamper" && name !== "serviceMode") {
+      ST.enclosureCoverOpen = false;
+      if (ST.serviceModeActive && ST.serviceModeSawOpen && !ST.serviceModeClosedSinceMs) {
+        ST.serviceModeClosedSinceMs = Date.now();
+      }
+    }
 
     if (name === "default") {
+      ST.serviceModeActive = false;
+      ST.serviceModeUntilMs = 0;
+      ST.serviceModeSawOpen = false;
+      ST.serviceModeClosedSinceMs = 0;
       ST.profiles["MTR-0001"] = { pole: 2.40, meter: 2.38, online: true, lastSeenAgo: 1 };
       ST.profiles["MTR-0002"] = { pole: 4.10, meter: 4.06, online: true, lastSeenAgo: 2 };
       ST.profiles["MTR-0003"] = { pole: 5.60, meter: 1.18, online: true, lastSeenAgo: 1 };
@@ -316,10 +364,26 @@
       ST.profiles["MTR-0004"] = { pole: 0.00, meter: 0.00, online: false, lastSeenAgo: 62 };
       pushLog("OFFLINE", "MTR-0004", "Ana Cruz", 0.00, 0.00, 0.00, "Power outage / service disconnected (zero false alarm)");
     } else if (name === "boxTamper") {
-      ST.tamperActive = true;
+      ST.enclosureCoverOpen = true;
       ST.cfg.enclosureTamperEnabled = true;
-      ST.gsmPending = 1;
-      pushLog("BOX_TAMPER", "POLE-01", "Master Enclosure", 0, 0, 0, "Master enclosure cover switch triggered while armed");
+      if (ST.serviceModeActive) {
+        ST.serviceModeSawOpen = true;
+        ST.serviceModeClosedSinceMs = 0;
+        ST.tamperActive = false;
+      } else {
+        ST.tamperActive = true;
+        ST.gsmPending = 1;
+        pushLog("BOX_TAMPER", "ENCLOSURE", ST.cfg.adminUser, 0, 0, 0, "Master enclosure cover switch triggered while armed");
+      }
+    } else if (name === "serviceMode") {
+      ST.cfg.enclosureTamperEnabled = true;
+      ST.enclosureCoverOpen = true;
+      ST.tamperActive = false;
+      ST.serviceModeActive = true;
+      ST.serviceModeUntilMs = Date.now() + 30 * 60000;
+      ST.serviceModeSawOpen = true;
+      ST.serviceModeClosedSinceMs = 0;
+      pushLog("SERVICE_START", ST.cfg.adminUser, ST.cfg.adminUser, 0, 0, 0, "Master cover tamper paused for 30 min (Portal)");
     }
     saveState(ST);
     notifyParent();
@@ -459,6 +523,7 @@
     }
 
     if (path === "/api/status" && method === "GET") {
+      const svcRem = tickServiceMode();
       const tels = ST.customers.map(computeTelemetry);
       const alarmActive = ST.tamperActive || tels.some(function (t) {
         return t.state === "THEFT" || t.state === "OFFLINE_TAMPER";
@@ -493,6 +558,10 @@
         gsmError: "",
         alarmActive: alarmActive,
         tamperActive: ST.tamperActive,
+        enclosureTamperEnabled: ST.cfg.enclosureTamperEnabled,
+        enclosureCoverOpen: Boolean(ST.enclosureCoverOpen),
+        serviceModeActive: Boolean(ST.serviceModeActive),
+        serviceModeRemainingSec: svcRem,
         usingDefaultCreds: usingDefaultCreds(),
         apActive: true,
         apAlwaysOn: ST.cfg.apAlwaysOn,
@@ -672,6 +741,7 @@
 
     if (path === "/api/security") {
       if (method === "GET") {
+        const svcRem = tickServiceMode();
         return makeResponse(200, {
           adminUser: ST.cfg.adminUser,
           apAlwaysOn: ST.cfg.apAlwaysOn,
@@ -684,7 +754,10 @@
           factoryResetLocked: ST.cfg.factoryResetLocked,
           enclosureTamperEnabled: ST.cfg.enclosureTamperEnabled,
           usingDefaultCreds: usingDefaultCreds(),
-          tamperActive: ST.tamperActive
+          tamperActive: ST.tamperActive,
+          enclosureCoverOpen: Boolean(ST.enclosureCoverOpen),
+          serviceModeActive: Boolean(ST.serviceModeActive),
+          serviceModeRemainingSec: svcRem
         });
       }
       if (method === "POST") {
@@ -718,6 +791,38 @@
       if (body.action === "off") pushLog("AP_SLEEP", "WI-FI", ST.cfg.adminUser, 0, 0, 0, "Wi-Fi AP put to sleep (demo preview remains active)");
       saveState(ST);
       return makeResponse(200, { ok: true });
+    }
+
+    if (path === "/api/security/service-mode" && method === "POST") {
+      if (body.action === "start") {
+        const dur = Math.max(5, Math.min(120, Number(body.durationMin || 30)));
+        ST.serviceModeActive = true;
+        ST.serviceModeUntilMs = Date.now() + dur * 60000;
+        ST.serviceModeSawOpen = Boolean(ST.enclosureCoverOpen);
+        ST.serviceModeClosedSinceMs = 0;
+        ST.tamperActive = false;
+        pushLog("SERVICE_START", ST.cfg.adminUser, ST.cfg.adminUser, 0, 0, 0, "Master cover tamper paused for " + dur + " min (Portal)");
+      } else if (body.action === "stop") {
+        const wasActive = Boolean(ST.serviceModeActive);
+        ST.serviceModeActive = false;
+        ST.serviceModeUntilMs = 0;
+        ST.serviceModeSawOpen = false;
+        ST.serviceModeClosedSinceMs = 0;
+        if (wasActive) pushLog("SERVICE_END", ST.cfg.adminUser, ST.cfg.adminUser, 0, 0, 0, "Service Mode ended from portal - cover tamper re-armed");
+        if (ST.cfg.enclosureTamperEnabled && ST.enclosureCoverOpen) ST.tamperActive = true;
+      } else {
+        return makeResponse(400, { error: "Unknown service mode action" });
+      }
+      const svcRem = tickServiceMode();
+      saveState(ST);
+      notifyParent();
+      return makeResponse(200, {
+        ok: true,
+        serviceModeActive: Boolean(ST.serviceModeActive),
+        serviceModeRemainingSec: svcRem,
+        enclosureCoverOpen: Boolean(ST.enclosureCoverOpen),
+        tamperActive: Boolean(ST.tamperActive)
+      });
     }
 
     return makeResponse(404, { error: "Endpoint not mocked: " + path });

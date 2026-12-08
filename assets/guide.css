@@ -986,6 +986,7 @@ body.on-home .container { display: none; }
 .tbtn:hover { background: rgba(51, 65, 85, 0.95); border-color: #60a5fa; color: #fff; }
 .tbtn.active { background: var(--blue); border-color: #60a5fa; color: #fff; }
 .tbtn.tbtn-red:hover, .tbtn.tbtn-red.active { background: var(--red); border-color: #fca5a5; color: #fff; }
+.tbtn.tbtn-amber:hover, .tbtn.tbtn-amber.active { background: var(--amber); border-color: #fde68a; color: #fff; }
 .tbtn.tbtn-green:hover, .tbtn.tbtn-green.active { background: var(--green); border-color: #6ee7b7; color: #fff; }
 
 .portal-frame-shell {

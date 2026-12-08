@@ -20,6 +20,7 @@
 <header class="page-header"><h1 id="pageTitle">Overview</h1><div class="header-meta"><span id="pillAlarm" class="tag tag-ok">ALL NORMAL</span></div></header>
 <main class="main-content">
 <div id="globalToast" class="alert hidden"></div>
+<div id="serviceBanner" class="svc-banner hidden" role="status"><div class="svc-banner-copy"><strong id="svcBannerTitle">SERVICE MODE ACTIVE</strong><span id="svcBannerDesc"></span></div><button id="btnSvcBannerAct" class="btn btn-sm btn-secondary" type="button">End Service Mode</button></div>
 <section id="tab-dashboard" class="tab-panel active">
 <div class="kpi-strip">
 <div class="kpi-cell"><div class="kpi-label">Meters Online</div><div class="kpi-value" id="statOnline">0 / 0</div></div>
@@ -96,11 +97,21 @@
 <label class="checkbox-field"><input type="checkbox" id="secSmsAlerts"/><span>Send text alerts for security &amp; tamper events</span></label>
 <label class="checkbox-field"><input type="checkbox" id="secResetLock"/><span>Disable physical password-reset button on pole unit</span></label>
 <label class="checkbox-field"><input type="checkbox" id="secBoxSw"/><span>Enable Master enclosure cover-open tamper alarm</span></label>
-<label class="checkbox-field"><input type="checkbox" id="secSmsWake"/><span>Allow remote Wi-Fi on/off by text message</span></label>
+<label class="checkbox-field"><input type="checkbox" id="secSmsWake"/><span>Allow remote Wi-Fi &amp; Service Mode by text message</span></label>
+</div>
+<div class="svc-mode-card">
+<div class="svc-mode-info">
+<div class="svc-mode-title"><span>Timed Service Mode (Maintenance)</span><span id="secSvcBadge" class="tag tag-muted">STANDBY</span></div>
+<p class="svc-mode-sub" id="secSvcSub">Pauses Master cover-open buzzer &amp; SMS while working inside the box. Auto-rearms 10s after cover closes or when the timer ends.</p>
+</div>
+<div class="svc-mode-ctrls">
+<select id="secSvcDur" aria-label="Service Mode duration"><option value="15">15 min</option><option value="30" selected>30 min</option><option value="60">60 min</option><option value="120">120 min</option></select>
+<button id="btnToggleSvcMode" class="btn btn-secondary btn-sm" type="button">Start Service Mode</button>
+</div>
 </div>
 <div id="secWakeWrap" class="form-grid-2 hidden">
 <label class="field"><span>Remote Text PIN (4-12 digits)</span><input type="text" id="secWakePin" inputmode="numeric" pattern="[0-9]{4,12}" maxlength="12"/></label>
-<div class="field"><span>How to Text Wi-Fi Commands</span><div class="code-box" id="secSmsHint">Text <code>AP ON 123456</code> or <code>AP OFF 123456</code> from the alert number</div></div>
+<div class="field"><span>How to Text Remote Commands</span><div class="code-box" id="secSmsHint">Text <code>AP ON 123456</code>, <code>AP OFF 123456</code>, <code>SERVICE ON 123456</code>, or <code>SERVICE OFF 123456</code> from the alert number</div></div>
 </div>
 </div>
 <div class="form-actions sec-save-bar">
