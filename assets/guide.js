@@ -28,14 +28,26 @@
     if (Array.isArray(savedV)) visitedTabs = new Set(savedV);
   } catch (_) {}
 
+  function centerHorizontalItem(container, item) {
+    if (!container || !item || container.scrollWidth <= container.clientWidth) return;
+    const left = item.offsetLeft - (container.clientWidth - item.offsetWidth) / 2;
+    try {
+      container.scrollTo({ left: Math.max(0, left), behavior: "smooth" });
+    } catch (_) {
+      container.scrollLeft = Math.max(0, left);
+    }
+  }
+
   function updateExplorationUI() {
     const count = visitedTabs.size;
     const pct = Math.round((count / 8) * 100);
     if (scrollFill) scrollFill.style.width = pct + "%";
     const txt = $("heroExploredText");
     const bar = $("heroExploredBar");
+    const mob = $("mobileProgBadge");
     if (txt) txt.textContent = count + " / 8 Tabs";
     if (bar) bar.style.width = pct + "%";
+    if (mob) mob.textContent = count + " / 8";
     document.querySelectorAll("[data-visit-badge]").forEach(function (el) {
       el.textContent = visitedTabs.has(el.getAttribute("data-visit-badge")) ? "✓ Visited" : "";
     });
@@ -65,6 +77,8 @@
       a.classList.toggle("active", isAct);
       a.setAttribute("aria-selected", String(isAct));
     });
+    const navEl = document.querySelector(".topnav");
+    centerHorizontalItem(navEl, navEl ? navEl.querySelector("a.active") : null);
 
     if (target.id !== "home") {
       visitedTabs.add(target.id);
@@ -115,6 +129,7 @@
       const pane = $(targetId);
       if (pane) pane.classList.toggle("active", isAct);
     });
+    centerHorizontalItem(bar, btn);
   }
 
   document.addEventListener("click", function (e) {
@@ -632,6 +647,10 @@
     const key = card.getAttribute("data-hover-dt");
     card.addEventListener("mouseenter", function () { highlightDecision(key); });
     card.addEventListener("mouseleave", function () { highlightDecision(""); });
+    card.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest("button, a")) return;
+      highlightDecision(key);
+    });
   });
 
   document.querySelectorAll(".js-load-sim").forEach(function (btn) {
@@ -995,9 +1014,17 @@
     btnPortalDash.classList.remove("active");
   });
   btnPortalPhone.addEventListener("click", function () {
+    if (window.innerWidth <= 768) return;
     const on = portalShell.classList.toggle("phone-mode");
     btnPortalPhone.classList.toggle("active", on);
     btnPortalPhone.textContent = on ? "Desktop Preview" : "Phone Preview";
+  });
+  window.addEventListener("resize", function () {
+    if (window.innerWidth <= 768 && portalShell && portalShell.classList.contains("phone-mode")) {
+      portalShell.classList.remove("phone-mode");
+      btnPortalPhone.classList.remove("active");
+      btnPortalPhone.textContent = "Phone Preview";
+    }
   });
   $("btnPortalReset").addEventListener("click", function () {
     ensurePortalDashboard(function () {
@@ -1079,7 +1106,12 @@
       b.className = "ts-btn" + (idx === activeTsIdx ? " active" : "");
       b.setAttribute("data-ts-idx", String(idx));
       b.innerHTML = '<span>' + (idx + 1) + ". " + item.symptom + '</span><span class="pill pill-muted" style="font-size:.66rem;padding:2px 7px;">' + item.tag + "</span>";
-      b.addEventListener("click", function () { renderTsDetail(idx); });
+      b.addEventListener("click", function () {
+        renderTsDetail(idx);
+        if (window.innerWidth <= 980 && $("tsResult")) {
+          $("tsResult").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      });
       wrap.appendChild(b);
     });
     if (firstMatch < 0) {
@@ -1272,6 +1304,9 @@
       b.addEventListener("click", function () {
         selectedQaId = item.id;
         renderQaList();
+        if (window.innerWidth <= 980 && $("qaReader")) {
+          $("qaReader").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       });
       idxWrap.appendChild(b);
     });
@@ -1374,6 +1409,7 @@
     b.addEventListener("click", function () {
       qaCat = b.getAttribute("data-cat");
       document.querySelectorAll("#qaCats button").forEach(function (x) { x.classList.toggle("active", x === b); });
+      centerHorizontalItem($("qaCats"), b);
       fcIndex = 0;
       fcDeck = getFilteredQa();
       renderQaList();

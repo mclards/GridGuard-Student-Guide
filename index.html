@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09101d" />
   <title>Watt a Theft! — GridGuard Interactive Student Guide &amp; Live Web Portal</title>
   <meta name="description" content="Interactive student guide, real-time theft waveform simulator, live GridGuard Offline Web Portal preview, and 25-question thesis defense coach for Watt a Theft! An Electricity Anti-Theft and Automatic Reporting System." />
   <link rel="icon" type="image/png" href="images/branding/gridguard_logo.png" />
@@ -13,13 +14,16 @@
   <!-- Sticky Top Navigation -->
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand js-nav-link" href="#home" data-view="home">
-        <img src="images/branding/gridguard_logo.png" alt="GridGuard Logo" width="36" height="36" />
-        <div>
-          <div class="brand-name">GRIDGUARD</div>
-          <div class="brand-sub">Watt a Theft! Student Guide</div>
-        </div>
-      </a>
+      <div class="topbar-brand-row">
+        <a class="brand js-nav-link" href="#home" data-view="home">
+          <img src="images/branding/gridguard_logo.png" alt="GridGuard Logo" width="36" height="36" />
+          <div>
+            <div class="brand-name">GRIDGUARD</div>
+            <div class="brand-sub">Watt a Theft! Student Guide</div>
+          </div>
+        </a>
+        <span id="mobileProgBadge" class="mobile-prog-badge" aria-label="Modules explored">0 / 8</span>
+      </div>
       <nav class="topnav" aria-label="Guide tabs" role="tablist">
         <a href="#home" data-view="home" class="js-nav-link active" role="tab">Home</a>
         <a href="#simulator" data-view="sec-1" class="js-nav-link" role="tab"><span class="nav-dot"></span>1. Simulator</a>
@@ -372,7 +376,7 @@
             <label class="toggle-item"><span>Real Power Outage / Blackout (Utility cut)</span><input id="chkOutage" type="checkbox" /></label>
           </div>
 
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div class="sim-action-row">
             <button id="btnSimSurge" type="button" class="btn btn-amber btn-sm">Simulate Fridge Surge (+7A)</button>
             <button id="btnPushToPortal" type="button" class="btn btn-primary btn-sm">Send Readings to Live Portal →</button>
           </div>
@@ -490,7 +494,7 @@
             <strong style="font-size:.96rem;">433 MHz Roll-Call &amp; Anti-Hack Security Simulator</strong>
             <div style="font-size:.8rem;color:#94a3b8;">Test one-by-one polling, a recorded replay attack, or a wireless radio jammer.</div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <div class="rf-btn-row">
             <button id="btnRfRollcall" type="button" class="btn btn-primary btn-sm">Run Roll Call (1→4)</button>
             <button id="btnRfReplay" type="button" class="btn btn-danger btn-sm">Simulate Replay Attack</button>
             <button id="btnRfJammer" type="button" class="btn btn-amber btn-sm">Simulate Radio Jammer</button>
@@ -528,8 +532,12 @@
       <div class="decision-card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
           <strong style="font-size:.88rem;">Master Real-Time Decision Flowchart</strong>
-          <span style="font-size:.76rem;color:#94a3b8;">Hover any scenario card below to trace its exact outcome</span>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="mobile-swipe-hint">Swipe flowchart ↔</span>
+            <span style="font-size:.76rem;color:#94a3b8;">Hover or tap any scenario card below to trace its outcome</span>
+          </div>
         </div>
+        <div class="svg-scroll-wrap">
         <svg viewBox="0 0 820 176" role="img" aria-label="GridGuard Master detection decision flowchart">
           <!-- Lines -->
           <line x1="150" y1="88" x2="220" y2="50" stroke="#60a5fa" stroke-width="2" />
@@ -594,6 +602,7 @@
             <text x="741" y="114" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">5. SECURITY ALERT</text>
           </g>
         </svg>
+        </div>
       </div>
 
       <div class="scenario-grid">
@@ -699,7 +708,10 @@
       <h3 style="margin:0 0 8px;font-size:.98rem;">7 Main Modules <span style="font-weight:400;font-size:.82rem;color:var(--text-soft);">(Click any card to expand)</span></h3>
       <div id="modulesGrid" class="modules-grid" style="margin-bottom:14px;"></div>
 
-      <h3 style="margin:0 0 8px;font-size:.98rem;">Why GridGuard's Parts Beat Common Alternatives</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;">
+        <h3 style="margin:0;font-size:.98rem;">Why GridGuard's Parts Beat Common Alternatives</h3>
+        <span class="mobile-swipe-hint" style="color:var(--blue);">Swipe table ↔</span>
+      </div>
       <div class="compare-wrap" style="margin-bottom:0;">
         <table class="compare-tbl">
           <thead>
@@ -759,7 +771,7 @@
           <span class="sec-num">Module 5 · Bench Safety &amp; Live Presentation Script</span>
           <h2>Safe Field Setup &amp; Live Demo Guide</h2>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <div class="sec-head-tools">
           <span id="safetyBadge" class="pill pill-warn">0 / 5 Safety Checks</span>
           <div class="subtab-bar" data-subtabs="m5">
             <button type="button" class="subtab-btn active" data-sub="m5-demo">Safety &amp; Demo Script</button>
@@ -827,7 +839,7 @@
           <span class="sec-num">Module 6 · Live Interactive Sandbox</span>
           <h2>Actual GridGuard Offline Web Portal</h2>
         </div>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <div class="sec-head-tools">
           <span class="pill pill-ok">Live Interactive UI</span>
           <div class="subtab-bar" data-subtabs="m6">
             <button type="button" class="subtab-btn active" data-sub="m6-live">Live Portal</button>
@@ -937,7 +949,7 @@
             Study all 25 panelist questions — from electrical physics &amp; security to why this idea matters in real life and how it directly protects honest consumers — or drill with <strong>Flashcards</strong>, <strong>Mock Panelist Quiz</strong>, and a printable cheat sheet.
           </p>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <div class="qa-mode-bar">
           <button id="btnModeList" type="button" class="btn btn-primary btn-sm">Study List</button>
           <button id="btnModeQuiz" type="button" class="btn btn-outline btn-sm">Flashcards</button>
           <button id="btnModeMcq" type="button" class="btn btn-emerald btn-sm">Mock Panelist Quiz</button>
