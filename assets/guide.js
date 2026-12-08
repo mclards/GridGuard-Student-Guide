@@ -45,7 +45,7 @@
     const txt = $("heroExploredText");
     const bar = $("heroExploredBar");
     const mob = $("mobileProgBadge");
-    if (txt) txt.textContent = count + " / 8 Tabs";
+    if (txt) txt.textContent = count + " / 8";
     if (bar) bar.style.width = pct + "%";
     if (mob) mob.textContent = count + " / 8";
     document.querySelectorAll("[data-visit-badge]").forEach(function (el) {
@@ -149,15 +149,6 @@
   window.addEventListener("hashchange", function () {
     showView(resolveViewId(window.location.hash), false);
   });
-
-  // Gentle live telemetry heartbeat in Hero card
-  setInterval(function () {
-    const el = $("heroSampleTxt");
-    if (!el || !document.body.classList.contains("on-home")) return;
-    const base = 4.05 + (Math.random() * 0.08 - 0.04);
-    const pole = base + 0.03;
-    el.textContent = pole.toFixed(2) + " A vs " + base.toFixed(2) + " A";
-  }, 2200);
 
   // =========================================================================
   // 1. MODULE 1 — PIPE SIMULATOR + LIVE WAVEFORM CANVAS + LOSS ESTIMATOR
@@ -847,7 +838,7 @@
       if (cb.checked) n += 1;
     });
     const b = $("safetyBadge");
-    b.textContent = n === safetyInputs.length ? "✓ 5 / 5 Bench Ready!" : (n + " / 5 Safety Checks");
+    b.textContent = n === safetyInputs.length ? "✓ 5 / 5 Ready" : (n + " / 5 Safe");
     b.className = "pill " + (n === safetyInputs.length ? "pill-ok" : "pill-warn");
   }
   safetyInputs.forEach(function (cb) { cb.addEventListener("change", updateSafety); });
@@ -904,15 +895,20 @@
   renderDemoScript("normal");
 
   // =========================================================================
-  // 6. MODULE 6 — LIVE EMBEDDED WEB PORTAL CONTROLLER & MISSIONS
+  // 6. MODULE 6 — CLEAN LIVE EMBEDDED WEB PORTAL CONTROLLER
   // =========================================================================
   const portalFrame = $("portalFrame");
   const portalShell = $("portalShell");
   const btnPortalExp = $("btnPortalExp");
   const btnPortalRf = $("btnPortalRf");
-  const btnPortalDash = $("btnPortalDash");
-  const btnPortalLogin = $("btnPortalLogin");
+  const btnPortalAuth = $("btnPortalAuth");
   const btnPortalPhone = $("btnPortalPhone");
+
+  function setPortalAuthState(isLogin) {
+    if (!btnPortalAuth) return;
+    btnPortalAuth.classList.toggle("active", Boolean(isLogin));
+    btnPortalAuth.textContent = isLogin ? "Back to Portal" : "Login Screen";
+  }
 
   function sendPortalCmd(cmd) {
     if (portalFrame && portalFrame.contentWindow) {
@@ -928,18 +924,10 @@
         setTimeout(function () { if (afterFn) afterFn(); }, 180);
       };
       portalFrame.setAttribute("src", "portal/index.html");
-      btnPortalDash.classList.add("active");
-      btnPortalLogin.classList.remove("active");
+      setPortalAuthState(false);
     } else if (afterFn) {
       afterFn();
     }
-  }
-
-  function setTourHighlight(tab) {
-    document.querySelectorAll(".tour-pill").forEach(function (x) {
-      x.classList.toggle("active", x.getAttribute("data-tab") === tab);
-    });
-    $("portalTourTip").innerHTML = TOUR_TIPS[tab] || "";
   }
 
   document.querySelectorAll(".js-portal-sc").forEach(function (btn) {
@@ -948,7 +936,6 @@
       ensurePortalDashboard(function () {
         sendPortalCmd({ action: "scenario", value: sc });
         sendPortalCmd({ action: "switchTab", tab: "dashboard" });
-        setTourHighlight("dashboard");
       });
     });
   });
@@ -960,7 +947,6 @@
       ensurePortalDashboard(function () {
         sendPortalCmd({ action: "scenario", value: sc });
         sendPortalCmd({ action: "switchTab", tab: "dashboard" });
-        setTourHighlight("dashboard");
       });
     });
   });
@@ -974,89 +960,34 @@
         payload: { poleAmps: s.poleSees, houseAmps: s.houseSees, offline: !s.slaveOnline, threshold: s.thresh }
       });
       sendPortalCmd({ action: "switchTab", tab: "dashboard" });
-      setTourHighlight("dashboard");
-    });
-  });
-
-  // Guided Hands-On Portal Missions
-  document.querySelectorAll(".js-mission").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      const m = btn.getAttribute("data-m");
-      if (m === "theft-log") {
-        ensurePortalDashboard(function () {
-          sendPortalCmd({ action: "scenario", value: "theft" });
-          sendPortalCmd({ action: "switchTab", tab: "logs" });
-          setTourHighlight("logs");
-          $("portalTourTip").innerHTML = "<strong>Mission 1 Active:</strong> Illegal Tap triggered on <code>MTR-0002</code>! See the fresh timestamped <code>THEFT ALERT</code> row below — try clicking <code>Export Excel</code>!";
-        });
-      } else if (m === "expand-hw") {
-        ensurePortalDashboard(function () {
-          sendPortalCmd({ action: "cycleExpansion" });
-          sendPortalCmd({ action: "switchTab", tab: "settings" });
-          setTourHighlight("settings");
-          $("portalTourTip").innerHTML = "<strong>Mission 2 Active:</strong> Added an Expansion Board! Click <code>Check Hardware</code> below to scan connected sensor banks (Lines 1–16).";
-        });
-      } else if (m === "cal-meter") {
-        ensurePortalDashboard(function () {
-          sendPortalCmd({ action: "switchTab", tab: "customers" });
-          setTourHighlight("customers");
-          $("portalTourTip").innerHTML = "<strong>Mission 3 Active:</strong> Click <code>Cal</code> next to any house below to test live clamp-meter calibration, or click <code>+ Add Customer</code>!";
-        });
-      } else if (m === "test-login") {
-        portalFrame.setAttribute("src", "portal/login.html");
-        btnPortalLogin.classList.add("active");
-        btnPortalDash.classList.remove("active");
-        $("portalTourTip").innerHTML = "<strong>Mission 4 Active:</strong> Sign in with <code>admin</code> / <code>admin1234</code> — or enter a wrong password 5 times to watch the security lockout timer!";
-      }
     });
   });
 
   btnPortalExp.addEventListener("click", function () { ensurePortalDashboard(function () { sendPortalCmd({ action: "cycleExpansion" }); }); });
   btnPortalRf.addEventListener("click", function () { ensurePortalDashboard(function () { sendPortalCmd({ action: "toggleRadio" }); }); });
-  btnPortalDash.addEventListener("click", function () {
-    portalFrame.setAttribute("src", "portal/index.html");
-    btnPortalDash.classList.add("active");
-    btnPortalLogin.classList.remove("active");
-  });
-  btnPortalLogin.addEventListener("click", function () {
-    portalFrame.setAttribute("src", "portal/login.html");
-    btnPortalLogin.classList.add("active");
-    btnPortalDash.classList.remove("active");
+  btnPortalAuth.addEventListener("click", function () {
+    const isLogin = portalFrame.getAttribute("src").indexOf("login.html") >= 0;
+    portalFrame.setAttribute("src", isLogin ? "portal/index.html" : "portal/login.html");
+    setPortalAuthState(!isLogin);
   });
   btnPortalPhone.addEventListener("click", function () {
     if (window.innerWidth <= 768) return;
     const on = portalShell.classList.toggle("phone-mode");
     btnPortalPhone.classList.toggle("active", on);
-    btnPortalPhone.textContent = on ? "Desktop Preview" : "Phone Preview";
+    btnPortalPhone.textContent = on ? "Desktop View" : "Phone View";
   });
   window.addEventListener("resize", function () {
     drawSimChart();
     if (window.innerWidth <= 768 && portalShell && portalShell.classList.contains("phone-mode")) {
       portalShell.classList.remove("phone-mode");
       btnPortalPhone.classList.remove("active");
-      btnPortalPhone.textContent = "Phone Preview";
+      btnPortalPhone.textContent = "Phone View";
     }
   });
   $("btnPortalReset").addEventListener("click", function () {
     ensurePortalDashboard(function () {
       sendPortalCmd({ action: "reset" });
       sendPortalCmd({ action: "switchTab", tab: "dashboard" });
-      setTourHighlight("dashboard");
-    });
-  });
-
-  const TOUR_TIPS = {
-    dashboard: "<strong>Try this:</strong> Watch live Pole vs House Amps update every 2s, click any <code>?</code> info icon, or click <em>Illegal Tap</em> above!",
-    customers: "<strong>Try this:</strong> Click <code>+ Add Customer</code> to assign a new house line, or click <code>Cal</code> on any row to open the live Clamp-Meter Calibration modal!",
-    settings: "<strong>Try this:</strong> Click <code>Boards</code> above to stack Expansion Add-Ons, then click <code>Check Hardware</code>, <code>Send Test Text</code>, or <code>Sync Clock to Device</code>!",
-    logs: "<strong>Try this:</strong> Every simulated theft or tamper adds a dated proof row here — click <code>Export Excel</code> or <code>Export CSV</code> to download a real report!",
-    security: "<strong>Try this:</strong> Switch Wi-Fi Mode to <em>Auto-Off Timer</em>, enable <em>Remote Wi-Fi by text message</em>, or test typing <code>CONFIRM</code> to save security policies!"
-  };
-  document.querySelectorAll(".js-tour").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      const tab = btn.getAttribute("data-tab");
-      setTourHighlight(tab);
-      ensurePortalDashboard(function () { sendPortalCmd({ action: "switchTab", tab: tab }); });
     });
   });
 
@@ -1066,27 +997,21 @@
     document.querySelectorAll(".js-portal-sc").forEach(function (b) {
       b.classList.toggle("active", b.getAttribute("data-sc") === d.scenario);
     });
-    btnPortalExp.textContent = "Boards: " + d.adsChips + "/4 (" + (d.adsChips * 4) + " Lines)";
+    btnPortalExp.textContent = "Boards: " + d.adsChips + "/4";
     btnPortalRf.textContent = "RF: " + d.rfType;
-    if (d.page === "login") {
-      btnPortalLogin.classList.add("active");
-      btnPortalDash.classList.remove("active");
-    } else {
-      btnPortalDash.classList.add("active");
-      btnPortalLogin.classList.remove("active");
-    }
+    setPortalAuthState(d.page === "login");
   });
 
   // =========================================================================
   // 7. MODULE 7 — SEARCHABLE TROUBLESHOOTING HELPER WITH LAB LINKS
   // =========================================================================
   const TROUBLESHOOT = [
-    { tag: "Sensor", symptom: "Sensor reads 0.00 A even when appliances are ON", cause: "Both the Red Live wire AND Blue Neutral wire are inside the same CT clamp, so their equal and opposite magnetic fields cancel out to 0.00 A.", fix: "Switch OFF 220V AC, open the CT clamp, and re-clamp around ONLY the Red Live wire with the K -> L arrow pointing toward the house.", labView: "sec-4", labSub: "m4-ct", labLabel: "See CT Clamp Physics Lab →" },
-    { tag: "Wi-Fi", symptom: "GridGuard-Pole01 Wi-Fi network is missing", cause: "Field power-saving Wi-Fi Auto-Off Timer put the local Wi-Fi AP to sleep to save power and block unauthorized passersby.", fix: "Press the Master wake button briefly inside the pole enclosure (or text AP ON <PIN> from the registered alert mobile number if remote SMS wake is enabled).", labView: "sec-6", labSub: "m6-live", labLabel: "Inspect Access Security in Portal →" },
-    { tag: "433 MHz", symptom: "House shows TAMPER ALERT immediately", cause: "Wrong Meter ID (e.g. MTR-0001), mismatched 433 MHz radio channel, Slave box turned off, or missing 433 MHz antenna.", fix: "Verify the Slave Meter ID and RF Channel (Channel 1 default) match Customer Meters and Settings in Master, and confirm Slave power & antenna connections.", labView: "sec-2", labSub: "m2-rf", labLabel: "Open 433 MHz Security Lab →" },
-    { tag: "4G SMS", symptom: "4G SMS alert fails to send", cause: "SIM card still has a PIN lock, zero prepaid SMS load, weak cellular signal, or Master is powered only from weak USB.", fix: "Remove SIM PIN lock on a phone first, confirm SMS load, power Master from its 5V 4A supply, and tap Send Test Text under Settings.", labView: "sec-6", labSub: "m6-live", labLabel: "Try Send Test Text in Portal →" },
+    { tag: "Sensor", symptom: "Sensor reads 0.00 A even when appliances are ON", cause: "Both the Red Live wire AND Blue Neutral wire are inside the same CT clamp, so their equal and opposite magnetic fields cancel out to 0.00 A.", fix: "Switch OFF 220V AC, open the CT clamp, and re-clamp around ONLY the Red Live wire with the K -> L arrow pointing toward the house.", labView: "sec-4", labSub: "m4-ct", labLabel: "Open CT Physics Lab →" },
+    { tag: "Wi-Fi", symptom: "GridGuard-Pole01 Wi-Fi network is missing", cause: "Field power-saving Wi-Fi Auto-Off Timer put the local Wi-Fi AP to sleep to save power and block unauthorized passersby.", fix: "Press the Master wake button briefly inside the pole enclosure (or text AP ON <PIN> from the registered alert mobile number if remote SMS wake is enabled).", labView: "sec-6", labSub: "", labLabel: "Open Live Portal →" },
+    { tag: "433 MHz", symptom: "House shows TAMPER ALERT immediately", cause: "Wrong Meter ID (e.g. MTR-0001), mismatched 433 MHz radio channel, Slave box turned off, or missing 433 MHz antenna.", fix: "Verify the Slave Meter ID and RF Channel (Channel 1 default) match Customer Meters and Settings in Master, and confirm Slave power & antenna connections.", labView: "sec-2", labSub: "m2-rf", labLabel: "Open 433 MHz Security →" },
+    { tag: "4G SMS", symptom: "4G SMS alert fails to send", cause: "SIM card still has a PIN lock, zero prepaid SMS load, weak cellular signal, or Master is powered only from weak USB.", fix: "Remove SIM PIN lock on a phone first, confirm SMS load, power Master from its 5V 4A supply, and tap Send Test Text under Settings.", labView: "sec-6", labSub: "", labLabel: "Open Live Portal →" },
     { tag: "Expansion", symptom: "Expansion add-on lines show disabled / not installed", cause: "Two stacked Expansion add-ons share the same bank address jumper, or no bank jumper is installed.", fix: "Verify each stacked add-on uses one unique bank setting (Lines 5–8, 9–12, or 13–16), then tap Check Hardware in Settings.", labView: "sec-4", labSub: "m4-units", labLabel: "Open Expansion Stacker →" },
-    { tag: "Password", symptom: "Forgot admin login password", cause: "Custom admin password was changed and forgotten.", fix: "Hold the Master service/reset button down for 5+ seconds to restore default credentials (admin / admin1234), unless physical reset lock was enabled under Access Security.", labView: "sec-6", labSub: "m6-live", labLabel: "Test Login Screen in Portal →" }
+    { tag: "Password", symptom: "Forgot admin login password", cause: "Custom admin password was changed and forgotten.", fix: "Hold the Master service/reset button down for 5+ seconds to restore default credentials (admin / admin1234), unless physical reset lock was enabled under Access Security.", labView: "sec-6", labSub: "", labLabel: "Open Live Portal →" }
   ];
 
   let activeTsIdx = 0;
@@ -1225,7 +1150,7 @@
   function saveMastery() {
     try { localStorage.setItem(MASTERY_KEY, JSON.stringify(Array.from(mastered))); } catch (_) {}
     const pct = Math.round((mastered.size / QA_DATA.length) * 100);
-    $("heroMasteryText").textContent = mastered.size + " / " + QA_DATA.length + " Mastered";
+    $("heroMasteryText").textContent = mastered.size + " / " + QA_DATA.length;
     $("heroMasteryBar").style.width = pct + "%";
   }
 
