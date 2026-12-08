@@ -331,6 +331,11 @@
 
     const confirmedAlert = (s.instantFault === "THEFT" || s.instantFault === "TAMPER") && simConfirmChecks >= 3;
     const confirming = (s.instantFault === "THEFT" || s.instantFault === "TAMPER") && simConfirmChecks > 0 && simConfirmChecks < 3;
+    if ($("simSmsDot")) $("simSmsDot").classList.toggle("hidden", !confirmedAlert);
+    const activePreset = s.outage ? "offline" : (s.slaveCut ? "tamper" : (s.tapLoad > s.thresh ? "theft" : "normal"));
+    document.querySelectorAll("[data-preset]").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-preset") === activePreset);
+    });
 
     const pill = $("simStatusPill");
     const buzz = $("simBuzzerBadge");
@@ -434,6 +439,36 @@
   });
   document.querySelectorAll("[data-tap]").forEach(function (b) {
     b.addEventListener("click", function () { chkOutage.checked = false; slTap.value = b.getAttribute("data-tap"); onSimInput(); });
+  });
+
+  // Mobile Stage View Switcher (Circuit | Waveform | SMS) & 1-Tap Scenario Presets
+  document.querySelectorAll("#simStageTabs .sim-stab").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      const pane = btn.getAttribute("data-spane");
+      if ($("simStage")) $("simStage").setAttribute("data-mobile-pane", pane);
+      document.querySelectorAll("#simStageTabs .sim-stab").forEach(function (x) {
+        x.classList.toggle("active", x === btn);
+      });
+      if (pane === "chart") requestAnimationFrame(drawSimChart);
+    });
+  });
+
+  function applySimPreset(m, instantConfirm) {
+    chkOutage.checked = false;
+    chkBreakerOff.checked = false;
+    chkSlaveCut.checked = false;
+    if (m === "normal") { slHouse.value = "4.05"; slTap.value = "0"; }
+    else if (m === "theft") { slHouse.value = "1.18"; slTap.value = "4.42"; }
+    else if (m === "tamper") { slHouse.value = "2.81"; slTap.value = "0"; chkSlaveCut.checked = true; }
+    else if (m === "offline") { slHouse.value = "0"; slTap.value = "0"; chkOutage.checked = true; }
+    simConfirmChecks = (instantConfirm && (m === "theft" || m === "tamper")) ? 3 : ((m === "theft" || m === "tamper") ? 1 : 0);
+    stepSimTicker();
+  }
+
+  document.querySelectorAll("[data-preset]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      applySimPreset(btn.getAttribute("data-preset"), false);
+    });
   });
 
   $("btnSimSurge").addEventListener("click", function () {
@@ -656,16 +691,7 @@
 
   document.querySelectorAll(".js-load-sim").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      const m = btn.getAttribute("data-sim");
-      chkOutage.checked = false;
-      chkBreakerOff.checked = false;
-      chkSlaveCut.checked = false;
-      if (m === "normal") { slHouse.value = "4.05"; slTap.value = "0"; }
-      else if (m === "theft") { slHouse.value = "1.18"; slTap.value = "4.42"; }
-      else if (m === "tamper") { slHouse.value = "2.81"; slTap.value = "0"; chkSlaveCut.checked = true; }
-      else if (m === "offline") { slHouse.value = "0"; slTap.value = "0"; chkOutage.checked = true; }
-      simConfirmChecks = (m === "theft" || m === "tamper") ? 3 : 0;
-      stepSimTicker();
+      applySimPreset(btn.getAttribute("data-sim"), true);
       showView("sec-1", true);
     });
   });

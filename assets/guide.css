@@ -195,7 +195,7 @@ code {
 /* Multi-Tab App Views */
 .view-panel { display: none; }
 .view-panel.active { display: block; animation: viewFade 0.2s ease-out; }
-@keyframes viewFade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes viewFade { from { opacity: 0; } to { opacity: 1; } }
 
 /* Hero Section (Compact Above-the-Fold) */
 .hero {
@@ -460,6 +460,59 @@ body.on-home .container { display: none; }
   gap: 9px;
 }
 .sim-stage-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sim-stage-tabs {
+  display: none;
+  gap: 3px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid #243554;
+  border-radius: 8px;
+  padding: 2px;
+}
+.sim-stab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #94a3b8;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+.sim-stab.active { background: var(--blue); color: #fff; }
+.sms-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 6px #ef4444;
+}
+.sim-quick-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.qbtn {
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 6px 6px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #fff;
+  color: var(--text);
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+.qbtn:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+.qbtn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+.qbtn.qbtn-red:hover { border-color: var(--red); color: var(--red); background: var(--red-soft); }
+.qbtn.qbtn-red.active { background: var(--red); border-color: var(--red); color: #fff; }
 .sim-svg-wrap { background: #0f172a; border: 1px solid #1e293b; border-radius: 9px; padding: 6px 8px; }
 .sim-svg-wrap svg { width: 100%; height: auto; max-height: 202px; display: block; }
 @keyframes flowDash { to { stroke-dashoffset: -40; } }
@@ -1201,6 +1254,22 @@ body.on-home .container { display: none; }
   .hero-stats, .sim-readouts, .place-zones, .scenario-grid { grid-template-columns: repeat(2, 1fr); }
   .rf-nodes { grid-template-columns: repeat(2, 1fr); }
   #rfMaster { grid-column: 1 / -1; }
+  /* Sticky Mobile Live Simulator Dock (Always visible while dragging sliders!) */
+  #sec-1 { overflow: visible !important; }
+  .sim-stage {
+    position: sticky;
+    top: 58px;
+    z-index: 25;
+    box-shadow: 0 10px 24px rgba(9, 16, 29, 0.26);
+  }
+  .sim-stage-title { display: none; }
+  .sim-stage-tabs { display: inline-flex; }
+  .sim-stage[data-mobile-pane="circuit"] [data-spane]:not([data-spane="circuit"]),
+  .sim-stage[data-mobile-pane="chart"] [data-spane]:not([data-spane="chart"]),
+  .sim-stage[data-mobile-pane="sms"] [data-spane]:not([data-spane="sms"]) {
+    display: none !important;
+  }
+  .sim-readouts { grid-template-columns: repeat(4, 1fr); gap: 6px; }
   /* Native Mobile Accordions for Q&A and Troubleshooting (Zero Scroll Trap!) */
   #qaReader, #tsResult { display: none !important; }
   .qa-mobile-bar {
@@ -1370,17 +1439,23 @@ body.on-home .container { display: none; }
     text-align: center;
   }
 
-  /* Module 1: Simulator Mobile */
-  .sim-stage { padding: 11px; gap: 8px; }
-  .sim-svg-wrap { padding: 4px; }
-  .sim-svg-wrap svg { max-height: none; }
-  .sim-readouts { grid-template-columns: repeat(2, 1fr); gap: 7px; }
-  .readout-box { padding: 7px 9px; }
-  .readout-box .val { font-size: 1.02rem; }
-  #simChart { height: 92px; }
-  .sms-preview { padding: 9px 10px; gap: 8px; }
-  .sms-body { font-size: 0.74rem; word-break: break-word; }
-  .sim-controls { padding: 12px; gap: 10px; }
+  /* Module 1: Simulator Mobile (Compact Sticky Live Dock + Immediate Controls) */
+  #sec-1 .sec-head { flex-wrap: nowrap; align-items: center; margin-bottom: 8px; padding-bottom: 8px; }
+  #sec-1 .sec-lead { display: none; }
+  .sim-stage { top: 89px; padding: 9px 10px; gap: 7px; }
+  .sim-stage-top { gap: 6px; }
+  .sim-stage-top .pill { font-size: 0.66rem; padding: 3px 8px; }
+  .sim-svg-wrap { padding: 3px; }
+  .sim-svg-wrap svg { max-height: 118px; }
+  .sim-readouts { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .readout-box { padding: 5px 4px; text-align: center; }
+  .readout-box .lbl { font-size: 0.56rem; letter-spacing: 0.03em; }
+  .readout-box .val { font-size: 0.82rem; }
+  #simChart { height: 102px; }
+  .sms-preview { padding: 8px 10px; gap: 8px; }
+  .sms-body { font-size: 0.73rem; word-break: break-word; }
+  .sim-controls { padding: 11px; gap: 9px; }
+  .qbtn { padding: 8px 4px; min-height: 36px; font-size: 0.73rem; }
   .slider-group input[type="range"] { height: 28px; }
   .slider-group input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; }
   .slider-group input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }

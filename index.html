@@ -179,16 +179,21 @@
       </div>
 
       <div class="sim-grid">
-        <div class="sim-stage">
+        <div id="simStage" class="sim-stage" data-mobile-pane="circuit">
           <div class="sim-stage-top">
-            <strong style="font-size:.86rem;">Pole-to-House Circuit</strong>
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <span id="simBuzzerBadge" class="pill pill-muted">Buzzer Quiet</span>
-              <span id="simSurgeBadge" class="pill pill-warn hidden">Surge +7A</span>
+            <strong class="sim-stage-title" style="font-size:.86rem;">Pole-to-House Circuit</strong>
+            <div id="simStageTabs" class="sim-stage-tabs" role="tablist">
+              <button type="button" class="sim-stab active" data-spane="circuit">Circuit</button>
+              <button type="button" class="sim-stab" data-spane="chart">Waveform</button>
+              <button type="button" class="sim-stab" data-spane="sms">SMS<span id="simSmsDot" class="sms-dot hidden"></span></button>
+            </div>
+            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+              <span id="simBuzzerBadge" class="pill pill-muted">Quiet</span>
+              <span id="simSurgeBadge" class="pill pill-warn hidden">+7A</span>
             </div>
           </div>
 
-          <div class="sim-svg-wrap">
+          <div class="sim-svg-wrap" data-spane="circuit">
             <svg viewBox="0 0 700 242" role="img" aria-label="Interactive current flow schematic from Street Pole to House">
               <line x1="504" y1="30" x2="504" y2="228" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.65" />
               <text x="498" y="224" text-anchor="end" fill="#fde68a" font-size="9" font-weight="700">SEALED UTILITY ZONE (LOCKED)</text>
@@ -246,7 +251,7 @@
             <div class="readout-box"><div class="lbl">Confirm</div><div id="roConfirm" class="val">0 / 3</div></div>
           </div>
 
-          <div class="chart-card">
+          <div class="chart-card" data-spane="chart">
             <div class="chart-head">
               <strong>Live Current Waveform</strong>
               <div class="chart-legend">
@@ -258,7 +263,7 @@
             <canvas id="simChart" width="660" height="88"></canvas>
           </div>
 
-          <div id="simSmsCard" class="sms-preview">
+          <div id="simSmsCard" class="sms-preview" data-spane="sms">
             <div class="sms-icon">
               <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             </div>
@@ -273,6 +278,12 @@
         </div>
 
         <div class="sim-controls">
+          <div class="sim-quick-row">
+            <button type="button" class="qbtn active" data-preset="normal">Normal</button>
+            <button type="button" class="qbtn qbtn-red" data-preset="theft">Theft Tap</button>
+            <button type="button" class="qbtn qbtn-red" data-preset="tamper">Tamper</button>
+            <button type="button" class="qbtn" data-preset="offline">Outage</button>
+          </div>
           <div class="slider-group">
             <label for="slHouse"><span>House Appliances Load</span><span id="lblHouseVal" class="mono">4.05 A</span></label>
             <input id="slHouse" type="range" min="0" max="12" step="0.05" value="4.05" />
