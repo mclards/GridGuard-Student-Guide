@@ -12,27 +12,29 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#top">
+      <a class="brand js-nav-link" href="#home" data-view="home">
         <img src="images/branding/gridguard_logo.png" alt="GridGuard Logo" width="34" height="34" />
         <div>
           <div class="brand-name">GRIDGUARD</div>
           <div class="brand-sub">Interactive Student Guide</div>
         </div>
       </a>
-      <nav class="topnav" aria-label="Guide sections">
-        <a href="#sec-1">1. Simulator</a>
-        <a href="#sec-2">2. Overview</a>
-        <a href="#sec-3">3. Scenarios</a>
-        <a href="#sec-4">4. Units &amp; Parts</a>
-        <a href="#sec-5">5. Wiring &amp; Demo</a>
-        <a href="#sec-6" class="nav-cta">6. Live Portal</a>
-        <a href="#sec-7">7. Fixes</a>
-        <a href="#sec-8">8. Defense Q&amp;A</a>
+      <nav class="topnav" aria-label="Guide tabs" role="tablist">
+        <a href="#home" data-view="home" class="js-nav-link active" role="tab">Home</a>
+        <a href="#simulator" data-view="sec-1" class="js-nav-link" role="tab">1. Simulator</a>
+        <a href="#overview" data-view="sec-2" class="js-nav-link" role="tab">2. Overview</a>
+        <a href="#scenarios" data-view="sec-3" class="js-nav-link" role="tab">3. Scenarios</a>
+        <a href="#units" data-view="sec-4" class="js-nav-link" role="tab">4. Units &amp; Parts</a>
+        <a href="#wiring" data-view="sec-5" class="js-nav-link" role="tab">5. Wiring &amp; Demo</a>
+        <a href="#portal" data-view="sec-6" class="js-nav-link nav-portal" role="tab">6. Live Portal</a>
+        <a href="#fixes" data-view="sec-7" class="js-nav-link" role="tab">7. Fixes</a>
+        <a href="#defense" data-view="sec-8" class="js-nav-link" role="tab">8. Defense Q&amp;A</a>
       </nav>
     </div>
     <div class="progress-track"><div id="scrollProgress" class="progress-fill"></div></div>
   </header>
 
+  <div id="view-home" class="view-panel active">
   <section id="top" class="hero">
     <div class="hero-inner">
       <div>
@@ -43,9 +45,9 @@
         </p>
         <div class="hero-author">Designed, Developed, and Built by <strong>Engr. Clards Montaño</strong></div>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#sec-1">⚡ Try Theft Simulator</a>
-          <a class="btn btn-emerald" href="#sec-6">📱 Launch Live Web Portal</a>
-          <a class="btn btn-ghost" href="#sec-8">🎓 Practice 20 Defense Q&amp;As</a>
+          <a class="btn btn-primary js-nav-link" href="#simulator" data-view="sec-1">⚡ Try Theft Simulator</a>
+          <a class="btn btn-emerald js-nav-link" href="#portal" data-view="sec-6">📱 Launch Live Web Portal</a>
+          <a class="btn btn-ghost js-nav-link" href="#defense" data-view="sec-8">🎓 Practice 20 Defense Q&amp;As</a>
         </div>
       </div>
       <div class="hero-card">
@@ -61,6 +63,11 @@
         </div>
         <div class="hero-meter-bar">
           <div class="hero-meter-row">
+            <span>Course Modules Explored</span>
+            <strong id="heroExploredText" class="mono">0 / 8 Tabs</strong>
+          </div>
+          <div class="bar-bg" style="margin-bottom:10px;"><div id="heroExploredBar" class="bar-fg" style="width:0%"></div></div>
+          <div class="hero-meter-row">
             <span>Defense Readiness Progress</span>
             <strong id="heroMasteryText" class="mono">0 / 20 Mastered</strong>
           </div>
@@ -70,9 +77,70 @@
     </div>
   </section>
 
+  <section class="home-launchpad" aria-label="Interactive Guide Modules">
+    <div class="launchpad-head">
+      <div>
+        <h2>Choose a Learning Module or Lab</h2>
+        <p>Each topic opens in its own focused workspace — jump anywhere or step through Modules 1 to 8 in order.</p>
+      </div>
+      <a class="btn btn-primary btn-sm js-nav-link" href="#simulator" data-view="sec-1">Start Guided Tour (Module 1) →</a>
+    </div>
+    <div class="home-grid">
+      <a class="home-card js-nav-link" href="#simulator" data-view="sec-1">
+        <div class="home-card-top"><span class="pill pill-blue">Module 1</span><span class="visited-mark" data-visit-badge="sec-1"></span></div>
+        <h3>⚡ Interactive Theft &amp; Surge Simulator</h3>
+        <p>Experiment with House Load, Illegal Jumper Taps, House Breaker, Slave Tamper, Power Outage, and Fridge Startup Surges in real time.</p>
+        <div class="home-card-foot"><span>Open Pipe Lab</span><span>→</span></div>
+      </a>
+      <a class="home-card js-nav-link" href="#overview" data-view="sec-2">
+        <div class="home-card-top"><span class="pill pill-blue">Module 2</span><span class="visited-mark" data-visit-badge="sec-2"></span></div>
+        <h3>📡 System Overview &amp; 433 MHz Security Lab</h3>
+        <p>Click every unit on the architecture map, run an animated Roll-Call Poll (MTR-0001→0004), and test blocking a Replay Attack.</p>
+        <div class="home-card-foot"><span>Explore Architecture</span><span>→</span></div>
+      </a>
+      <a class="home-card js-nav-link" href="#scenarios" data-view="sec-3">
+        <div class="home-card-top"><span class="pill pill-blue">Module 3</span><span class="visited-mark" data-visit-badge="sec-3"></span></div>
+        <h3>🚨 All 5 Situations GridGuard Detects</h3>
+        <p>Compare Normal Usage, Illegal Tap, Unplugged/Tampered Box, Real Power Outage, and Pole Cabinet Door alerts side-by-side.</p>
+        <div class="home-card-foot"><span>View 5 Scenarios</span><span>→</span></div>
+      </a>
+      <a class="home-card js-nav-link" href="#units" data-view="sec-4">
+        <div class="home-card-top"><span class="pill pill-blue">Module 4</span><span class="visited-mark" data-visit-badge="sec-4"></span></div>
+        <h3>🧩 3 System Units, Stacker &amp; CT Clamp Physics</h3>
+        <p>Inspect Master, Slave, and Expansion Add-Ons (4→16 houses), explore all 7 modules, and test why clamping both wires cancels to 0.00 A.</p>
+        <div class="home-card-foot"><span>Inspect Hardware</span><span>→</span></div>
+      </a>
+      <a class="home-card js-nav-link" href="#wiring" data-view="sec-5">
+        <div class="home-card-top"><span class="pill pill-blue">Module 5</span><span class="visited-mark" data-visit-badge="sec-5"></span></div>
+        <h3>🛡️ Safe Field Setup &amp; Live Demo Guide</h3>
+        <p>Check off the 5 essential 220V safety rules, study the field wiring diagram, and follow the 4-scenario live presentation script.</p>
+        <div class="home-card-foot"><span>Open Setup &amp; Demo</span><span>→</span></div>
+      </a>
+      <a class="home-card is-featured js-nav-link" href="#portal" data-view="sec-6">
+        <div class="home-card-top"><span class="pill pill-ok">Module 6 · Live UI</span><span class="visited-mark" data-visit-badge="sec-6"></span></div>
+        <h3>📱 Actual GridGuard Offline Web Portal</h3>
+        <p>Interact directly with the real GridGuard dashboard: inject live theft/tamper events, add/calibrate customers, export Excel logs, and test Login.</p>
+        <div class="home-card-foot" style="color:var(--green);"><span>Launch Live Portal</span><span>→</span></div>
+      </a>
+      <a class="home-card js-nav-link" href="#fixes" data-view="sec-7">
+        <div class="home-card-top"><span class="pill pill-blue">Module 7</span><span class="visited-mark" data-visit-badge="sec-7"></span></div>
+        <h3>🔧 Quick Field Troubleshooting Helper</h3>
+        <p>Pick any real-world bench or pole symptom to get the exact likely cause and step-by-step fix instantly.</p>
+        <div class="home-card-foot"><span>Open Diagnostic Tool</span><span>→</span></div>
+      </a>
+      <a class="home-card js-nav-link" href="#defense" data-view="sec-8">
+        <div class="home-card-top"><span class="pill pill-blue">Module 8</span><span class="visited-mark" data-visit-badge="sec-8"></span></div>
+        <h3>🎓 Study Defense Q&amp;A (20 Panelist Questions)</h3>
+        <p>Search all 20 thesis defense Q&amp;As or switch into Panelist Flashcard Quiz mode to rehearse and track your mastery score.</p>
+        <div class="home-card-foot"><span>Practice Defense</span><span>→</span></div>
+      </a>
+    </div>
+  </section>
+  </div>
+
   <main class="container">
     <!-- SECTION 1 -->
-    <section id="sec-1" class="guide-section">
+    <section id="sec-1" class="guide-section view-panel">
       <div class="sec-head">
         <div>
           <span class="sec-num">Section 1 · Interactive Concept Lab</span>
@@ -217,7 +285,7 @@
 
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="btnSimSurge" type="button" class="btn btn-outline btn-sm">⚡ Simulate Fridge Surge (+7A)</button>
-            <button id="btnPushToPortal" type="button" class="btn btn-primary btn-sm">Send Readings to Live Portal ↓</button>
+            <button id="btnPushToPortal" type="button" class="btn btn-primary btn-sm">Send Readings to Live Portal →</button>
           </div>
 
           <div id="simExplain" class="sim-explain">
@@ -228,7 +296,7 @@
     </section>
 
     <!-- SECTION 2 -->
-    <section id="sec-2" class="guide-section">
+    <section id="sec-2" class="guide-section view-panel">
       <div class="sec-head">
         <div>
           <span class="sec-num">Section 2 · Interactive Architecture</span>
@@ -322,7 +390,7 @@
     </section>
 
     <!-- SECTION 3 -->
-    <section id="sec-3" class="guide-section">
+    <section id="sec-3" class="guide-section view-panel">
       <div class="sec-head">
         <div>
           <span class="sec-num">Section 3 · Detection Logic</span>
@@ -340,8 +408,8 @@
           <div class="sc-metrics"><span>Pole: 4.08 A</span><span>House: 4.05 A</span></div>
           <p>Readings match safely — the 0.03 A difference is well under the 0.50 A allowance. Green status, quiet buzzer.</p>
           <div class="sc-btns">
-            <button type="button" class="btn btn-outline btn-sm js-load-sim" data-sim="normal">Load in Lab ↑</button>
-            <button type="button" class="btn btn-primary btn-sm js-load-portal" data-portal="normal">Run in Portal ↓</button>
+            <button type="button" class="btn btn-outline btn-sm js-load-sim" data-sim="normal">Open in Lab →</button>
+            <button type="button" class="btn btn-primary btn-sm js-load-portal" data-portal="normal">Run in Portal →</button>
           </div>
         </article>
 
@@ -351,8 +419,8 @@
           <div class="sc-metrics"><span>Pole: 5.60 A</span><span>House: 1.18 A</span></div>
           <p>4.42 A is missing before the meter! After ~10 seconds confirmation, buzzer alarms, event saves, and 4G SMS sends.</p>
           <div class="sc-btns">
-            <button type="button" class="btn btn-outline btn-sm js-load-sim" data-sim="theft">Load in Lab ↑</button>
-            <button type="button" class="btn btn-danger btn-sm js-load-portal" data-portal="theft">Run in Portal ↓</button>
+            <button type="button" class="btn btn-outline btn-sm js-load-sim" data-sim="theft">Open in Lab →</button>
+            <button type="button" class="btn btn-danger btn-sm js-load-portal" data-portal="theft">Run in Portal →</button>
           </div>
         </article>
 
@@ -362,8 +430,8 @@
           <div class="sc-metrics"><span>Pole: 2.81 A</span><span>House: Silent</span></div>
           <p>Shutting off, unplugging, or jamming the Slave box while current (&gt; 0.30 A) flows triggers immediate Tamper Alert + SMS.</p>
           <div class="sc-btns">
-            <button type="button" class="btn btn-outline btn-sm js-load-sim" data-sim="tamper">Load in Lab ↑</button>
-            <button type="button" class="btn btn-danger btn-sm js-load-portal" data-portal="tamper">Run in Portal ↓</button>
+            <button type="button" class="btn btn-outline btn-sm js-load-sim" data-sim="tamper">Open in Lab →</button>
+            <button type="button" class="btn btn-danger btn-sm js-load-portal" data-portal="tamper">Run in Portal →</button>
           </div>
         </article>
 
@@ -373,8 +441,8 @@
           <div class="sc-metrics"><span>Pole: 0.00 A</span><span>House: Off</span></div>
           <p>During a blackout or utility disconnect, Pole sees 0.00 A so Master marks the house Offline with <strong>zero false alarms</strong>.</p>
           <div class="sc-btns">
-            <button type="button" class="btn btn-outline btn-sm js-load-sim" data-sim="offline">Load in Lab ↑</button>
-            <button type="button" class="btn btn-outline btn-sm js-load-portal" data-portal="offline">Run in Portal ↓</button>
+            <button type="button" class="btn btn-outline btn-sm js-load-sim" data-sim="offline">Open in Lab →</button>
+            <button type="button" class="btn btn-outline btn-sm js-load-portal" data-portal="offline">Run in Portal →</button>
           </div>
         </article>
 
@@ -384,7 +452,7 @@
           <div class="sc-metrics"><span>Door Switch: OPEN</span><span>Armed: YES</span></div>
           <p>Optional enclosure lid switch logs the exact date/time and sends a 4G SMS security alert if someone opens the pole cabinet.</p>
           <div class="sc-btns">
-            <button type="button" class="btn btn-primary btn-sm js-load-portal" data-portal="boxTamper">Trigger in Portal ↓</button>
+            <button type="button" class="btn btn-primary btn-sm js-load-portal" data-portal="boxTamper">Trigger in Portal →</button>
           </div>
         </article>
       </div>
@@ -396,7 +464,7 @@
     </section>
 
     <!-- SECTION 4 -->
-    <section id="sec-4" class="guide-section">
+    <section id="sec-4" class="guide-section view-panel">
       <div class="sec-head">
         <div>
           <span class="sec-num">Section 4 · Hardware Units &amp; Physics</span>
@@ -467,7 +535,7 @@
     </section>
 
     <!-- SECTION 5 -->
-    <section id="sec-5" class="guide-section">
+    <section id="sec-5" class="guide-section view-panel">
       <div class="sec-head">
         <div>
           <span class="sec-num">Section 5 · Bench &amp; Field Procedure</span>
@@ -510,7 +578,7 @@
     </section>
 
     <!-- SECTION 6: LIVE EMBEDDED WEB PORTAL -->
-    <section id="sec-6" class="guide-section">
+    <section id="sec-6" class="guide-section view-panel">
       <div class="sec-head">
         <div>
           <span class="sec-num">Section 6 · Live Interactive Sandbox</span>
@@ -588,7 +656,7 @@
     </section>
 
     <!-- SECTION 7 -->
-    <section id="sec-7" class="guide-section">
+    <section id="sec-7" class="guide-section view-panel">
       <div class="sec-head">
         <div>
           <span class="sec-num">Section 7 · Interactive Diagnostic Helper</span>
@@ -604,7 +672,7 @@
     </section>
 
     <!-- SECTION 8 -->
-    <section id="sec-8" class="guide-section">
+    <section id="sec-8" class="guide-section view-panel">
       <div class="sec-head">
         <div>
           <span class="sec-num">Section 8 · Thesis / Capstone Coach</span>

@@ -4,31 +4,113 @@
 
   const $ = function (id) { return document.getElementById(id); };
   const MASTERY_KEY = "gg_student_defense_mastery_v1";
+  const VISITED_KEY = "gg_student_visited_tabs_v1";
 
   // =========================================================================
-  // 0. SCROLL PROGRESS & ACTIVE TOP NAV HIGHLIGHT
+  // 0. MULTI-TAB / PAGE VIEW ROUTER + LESSON PAGER + PROGRESS
   // =========================================================================
+  const VIEWS = [
+    { id: "home", panel: "view-home", hash: "home", label: "Home" },
+    { id: "sec-1", panel: "sec-1", hash: "simulator", label: "1. Theft Simulator" },
+    { id: "sec-2", panel: "sec-2", hash: "overview", label: "2. System Overview" },
+    { id: "sec-3", panel: "sec-3", hash: "scenarios", label: "3. Detection Scenarios" },
+    { id: "sec-4", panel: "sec-4", hash: "units", label: "4. Units & Parts" },
+    { id: "sec-5", panel: "sec-5", hash: "wiring", label: "5. Wiring & Demo" },
+    { id: "sec-6", panel: "sec-6", hash: "portal", label: "6. Live Web Portal" },
+    { id: "sec-7", panel: "sec-7", hash: "fixes", label: "7. Troubleshooting" },
+    { id: "sec-8", panel: "sec-8", hash: "defense", label: "8. Defense Q&A" }
+  ];
+
   const scrollFill = $("scrollProgress");
-  const navLinks = Array.from(document.querySelectorAll(".topnav a[href^='#sec-']"));
-  const sections = navLinks.map(function (a) { return document.querySelector(a.getAttribute("href")); }).filter(Boolean);
+  let visitedTabs = new Set();
+  try {
+    const savedV = JSON.parse(localStorage.getItem(VISITED_KEY) || "[]");
+    if (Array.isArray(savedV)) visitedTabs = new Set(savedV);
+  } catch (_) {}
 
-  function updateScroll() {
-    const doc = document.documentElement;
-    const max = Math.max(1, doc.scrollHeight - window.innerHeight);
-    const pct = Math.min(100, Math.max(0, (window.scrollY / max) * 100));
-    if (scrollFill) scrollFill.style.width = pct.toFixed(1) + "%";
-
-    let curId = sections[0] ? sections[0].id : "";
-    const offset = window.scrollY + 130;
-    sections.forEach(function (sec) {
-      if (sec.offsetTop <= offset) curId = sec.id;
-    });
-    navLinks.forEach(function (a) {
-      a.classList.toggle("active", a.getAttribute("href") === "#" + curId);
+  function updateExplorationUI() {
+    const count = visitedTabs.size;
+    const pct = Math.round((count / 8) * 100);
+    if (scrollFill) scrollFill.style.width = pct + "%";
+    const txt = $("heroExploredText");
+    const bar = $("heroExploredBar");
+    if (txt) txt.textContent = count + " / 8 Tabs";
+    if (bar) bar.style.width = pct + "%";
+    document.querySelectorAll("[data-visit-badge]").forEach(function (el) {
+      const vid = el.getAttribute("data-visit-badge");
+      el.textContent = visitedTabs.has(vid) ? "✓ Visited" : "";
     });
   }
-  window.addEventListener("scroll", updateScroll, { passive: true });
-  updateScroll();
+
+  function resolveViewId(raw) {
+    const clean = String(raw || "").replace(/^#/, "").trim().toLowerCase();
+    if (!clean || clean === "top" || clean === "home") return "home";
+    const found = VIEWS.find(function (v) { return v.id === clean || v.hash === clean; });
+    return found ? found.id : "home";
+  }
+
+  function showView(viewId, updateHash) {
+    const target = VIEWS.find(function (v) { return v.id === viewId; }) || VIEWS[0];
+    document.body.classList.toggle("on-home", target.id === "home");
+
+    VIEWS.forEach(function (v) {
+      const panel = $(v.panel);
+      if (panel) panel.classList.toggle("active", v.id === target.id);
+    });
+
+    document.querySelectorAll(".topnav a[data-view]").forEach(function (a) {
+      const isAct = a.getAttribute("data-view") === target.id;
+      a.classList.toggle("active", isAct);
+      a.setAttribute("aria-selected", String(isAct));
+    });
+
+    if (target.id !== "home") {
+      visitedTabs.add(target.id);
+      try { localStorage.setItem(VISITED_KEY, JSON.stringify(Array.from(visitedTabs))); } catch (_) {}
+    }
+    updateExplorationUI();
+
+    if (updateHash !== false) {
+      const desired = "#" + target.hash;
+      if (window.location.hash !== desired) {
+        if (window.history && window.history.pushState) {
+          window.history.pushState(null, "", desired);
+        } else {
+          window.location.hash = target.hash;
+        }
+      }
+    }
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }
+
+  // Inject clean Previous / Next lesson pager at the bottom of Modules 1..8
+  VIEWS.slice(1).forEach(function (v, idx) {
+    const sec = $(v.panel);
+    if (!sec) return;
+    const prev = VIEWS[idx];
+    const next = VIEWS[idx + 2] || VIEWS[0];
+    const pager = document.createElement("nav");
+    pager.className = "view-pager";
+    pager.setAttribute("aria-label", "Module navigation");
+    pager.innerHTML =
+      '<a class="btn btn-outline btn-sm js-nav-link" href="#' + prev.hash + '" data-view="' + prev.id + '">← ' + (prev.id === "home" ? "Back to Home" : prev.label) + "</a>" +
+      '<span class="pager-mid">Module ' + (idx + 1) + " of 8</span>" +
+      '<a class="btn btn-primary btn-sm js-nav-link" href="#' + next.hash + '" data-view="' + next.id + '">' + (next.id === "home" ? "Finish · Back to Home 🏠" : ("Next: " + next.label + " →")) + "</a>";
+    sec.appendChild(pager);
+  });
+
+  document.addEventListener("click", function (e) {
+    const link = e.target && e.target.closest ? e.target.closest(".js-nav-link[data-view]") : null;
+    if (!link) return;
+    e.preventDefault();
+    showView(link.getAttribute("data-view"), true);
+  });
+
+  window.addEventListener("hashchange", function () {
+    showView(resolveViewId(window.location.hash), false);
+  });
+
+  showView(resolveViewId(window.location.hash), false);
 
   // =========================================================================
   // 1. SECTION 1 — INTERACTIVE "WATER PIPE" THEFT & SURGE SIMULATOR
@@ -433,7 +515,7 @@
       else if (m === "offline") { slHouse.value = "0"; slTap.value = "0"; chkOutage.checked = true; }
       simConfirmChecks = (m === "theft" || m === "tamper") ? 3 : 0;
       renderSim();
-      $("sec-1").scrollIntoView({ behavior: "smooth" });
+      showView("sec-1", true);
     });
   });
 
@@ -698,7 +780,7 @@
   document.querySelectorAll(".js-load-portal").forEach(function (btn) {
     btn.addEventListener("click", function () {
       const sc = btn.getAttribute("data-portal");
-      $("sec-6").scrollIntoView({ behavior: "smooth" });
+      showView("sec-6", true);
       ensurePortalDashboard(function () {
         sendPortalCmd({ action: "scenario", value: sc });
         sendPortalCmd({ action: "switchTab", tab: "dashboard" });
@@ -708,7 +790,7 @@
 
   $("btnPushToPortal").addEventListener("click", function () {
     const s = computeSimValues();
-    $("sec-6").scrollIntoView({ behavior: "smooth" });
+    showView("sec-6", true);
     ensurePortalDashboard(function () {
       sendPortalCmd({
         action: "syncCustomMeter",
