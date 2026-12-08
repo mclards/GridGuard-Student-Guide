@@ -1,6 +1,6 @@
-# GridGuard — An Electricity Anti-Theft and Auto-Report System
+# Watt a Theft! — An Electricity Anti-Theft and Automatic Reporting System
 
-**Designed, Developed, and Built by:** **Engr. Clards Montaño**
+**System Platform:** **GridGuard** · **Designed, Developed, and Built by:** **Engr. Clards Montaño**
 
 > [!TIP]
 > **Interactive Student Guide & Live Offline Web Portal Preview:**
