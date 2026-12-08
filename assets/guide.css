@@ -1359,7 +1359,7 @@ body.on-home .container { display: none; }
 
   /* Sections & Sub-Tabs Mobile */
   .container { padding: 10px 10px calc(18px + env(safe-area-inset-bottom, 0px)); }
-  .guide-section { padding: 14px 12px; border-radius: 12px; }
+  .guide-section { padding: 14px 12px; border-radius: 12px; overflow-x: clip; }
   .sec-head { gap: 8px; margin-bottom: 12px; padding-bottom: 10px; align-items: flex-start; }
   .sec-head h2 { font-size: 1.12rem; line-height: 1.24; }
   .sec-lead { font-size: 0.82rem; }
@@ -1517,13 +1517,18 @@ body.on-home .container { display: none; }
   /* Module 8: Defense Q&A Mobile */
   .qa-mode-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; width: 100%; }
   .qa-mode-bar .btn { width: 100%; min-height: 38px; font-size: 0.77rem; padding: 7px 8px; }
-  .qa-controls { flex-direction: column; align-items: stretch; gap: 8px; }
+  .qa-controls { flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; max-width: 100%; }
   .qa-cats {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     flex-wrap: nowrap;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    padding-bottom: 2px;
+    padding: 0 12px 2px 0;
+    -webkit-mask-image: linear-gradient(90deg, #000 92%, transparent);
+    mask-image: linear-gradient(90deg, #000 92%, transparent);
   }
   .qa-cats::-webkit-scrollbar { display: none; }
   .qa-cats .chip { flex-shrink: 0; white-space: nowrap; }

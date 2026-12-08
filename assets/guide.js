@@ -207,9 +207,19 @@
 
   function drawSimChart() {
     if (!chartCanvas || !chartCanvas.getContext) return;
+    const cssW = chartCanvas.clientWidth;
+    const cssH = chartCanvas.clientHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = cssW > 40 ? cssW : 660;
+    const h = cssH > 20 ? cssH : 88;
+    const targetW = Math.round(w * dpr);
+    const targetH = Math.round(h * dpr);
+    if (chartCanvas.width !== targetW || chartCanvas.height !== targetH) {
+      chartCanvas.width = targetW;
+      chartCanvas.height = targetH;
+    }
     const ctx = chartCanvas.getContext("2d");
-    const w = chartCanvas.width;
-    const h = chartCanvas.height;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
     // Subtle horizontal grid lines
@@ -1020,6 +1030,7 @@
     btnPortalPhone.textContent = on ? "Desktop Preview" : "Phone Preview";
   });
   window.addEventListener("resize", function () {
+    drawSimChart();
     if (window.innerWidth <= 768 && portalShell && portalShell.classList.contains("phone-mode")) {
       portalShell.classList.remove("phone-mode");
       btnPortalPhone.classList.remove("active");
