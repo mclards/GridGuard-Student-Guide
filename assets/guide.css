@@ -1076,6 +1076,19 @@ body.on-home .container { display: none; }
   overflow-y: auto;
   padding-right: 4px;
 }
+.qa-group-hdr {
+  font-size: 0.71rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--blue-dark);
+  background: var(--blue-soft);
+  border: 1px solid #bfdbfe;
+  border-radius: 7px;
+  padding: 5px 10px;
+  margin-top: 6px;
+}
+.qa-group-hdr:first-child { margin-top: 0; }
 .qa-pick {
   width: 100%;
   text-align: left;

@@ -189,139 +189,148 @@ GridGuard uses **three modular units** so outdoor installation stays neat, weath
 
 ## 8. Study Defense Q&A (25 Likely Panelist Questions)
 
-Preparing for your **thesis / capstone defense**? Panelists usually ask across five topics: **how theft is detected, why each part was chosen, wireless & security, reliability & maintenance, and real-world limits**. Below are simple, clear answers in everyday words that are easy to explain during defense:
+Preparing for your **thesis / capstone defense**? The 25 likely panelist questions below are arranged **hierarchically** from big-picture purpose down to technical details and future upgrades:
 
-### A. How GridGuard Detects Theft & Electrical Changes
-
-#### Q1. What happens during sudden power spikes, like when a refrigerator, air conditioner, or water pump turns on? Will that cause a false alarm?
-**No — three smart checks stop appliance startups from causing false alarms:**
-1. **Both sensors see the startup together:** A fridge or motor inside the house pulls the same startup surge through both the Pole wire and the House meter wire, so the *difference* between Pole and House stays almost zero.
-2. **Smooth averaging:** Instead of panicking over one split-second jump, each sensor takes a steady average reading over a brief moment.
-3. **Wait-and-confirm timer (~10 seconds):** Even if one wireless check briefly arrives slightly later during a sudden jump, GridGuard waits to see if missing electricity stays steady for several consecutive checks (~10 seconds) before ringing the buzzer, saving a record, or sending a text alert.
-
-#### Q2. Won't small differences from long wires or sensor tolerance trigger false alarms?
-**No — GridGuard has built-in wiggle room and easy on-screen adjustment:**
-- **Ignores tiny idle hum:** When appliances are turned off, tiny electrical background hum is automatically ignored and treated as `0.00 A`.
-- **Safe allowance (`0.50 A` default):** Minor harmless differences between pole and house stay safely **NORMAL (Green)** until more than `0.50 A` (roughly the power of a big electric fan or small heater) goes missing, and you can adjust this limit per house right from the website.
-- **Easy matching (`Cal`):** A technician can match each sensor against a handheld clamp tester right inside **Customer Meters** without touching code.
-
-#### Q3. What if a homeowner tries to trick the system by flipping off their house breaker or unplugging/breaking the Slave box?
-**GridGuard catches both tricks:**
-- **Installed safely before the house breaker:** The Slave clamp and sealed Slave box sit **right at the electric meter's outgoing wire — strictly before any house breaker — locked away from the homeowner**. So if someone switches off their house breaker, the Slave stays powered on and simply reports `0.00 A` (**NORMAL**).
-- **Caught if unplugged while power flows:** If someone still tries to cut power to, unplug, or break the Slave box, Master checks the Pole wire. If electricity (`> 0.30 A`) is still flowing toward that house while the Slave stops replying, GridGuard sounds a **`TAMPER ALERT`** (Red), logs it, and sends a text alert!
-
-#### Q4. How does GridGuard know the difference between a real brownout/blackout and someone tampering with the Slave box?
-It checks **both sides together**:
-- **Slave silent + Electricity still flowing at the Pole (`> 0.30 A`):** Someone unplugged, cut, or blocked the Slave box while still using power → **`TAMPER ALERT` (Red) + SMS Alert**.
-- **Slave silent + Zero electricity at the Pole (`0.00 A`):** Power to that house truly went out or the electric company disconnected the line → **`OFFLINE` (Gray)** with **no false alarm** and **no wasted text alert**.
-
-#### Q5. What if someone plugs in an appliance or taps wire *after* their electric meter (for example, inside their living room)?
-Electricity that already passed through the kWh meter is **already counted on the customer's monthly electric bill**. Electricity theft ("jumper" / illegal tapping) happens when someone taps wires **between the street pole and the billing meter** so power is used without spinning the meter. That stolen bypass is what GridGuard watches continuously.
+1. **A. Purpose, Origin & Consumer Impact (`Q1–Q5`)**
+2. **B. Core Detection Logic & Electrical Scenarios (`Q6–Q11`)**
+3. **C. Hardware Architecture & Component Choices (`Q12–Q17`)**
+4. **D. Wireless Communication & Security (`Q18–Q21`)**
+5. **E. Reliability, Scaling & Field Maintenance (`Q22–Q23`)**
+6. **F. Safety Policy, Limitations & Future Upgrades (`Q24–Q25`)**
 
 ---
 
-### B. Why Each Part & Hardware Piece Was Chosen
+### A. Purpose, Origin & Consumer Impact (`Q1–Q5`)
 
-#### Q6. Why use an ESP-32S instead of an Arduino Uno or Arduino Nano?
-**An Arduino Uno simply isn't strong enough to do all of GridGuard's jobs at once:**
-- **Two brains working side-by-side:** The ESP-32S handles live electricity watching and wireless check-ins continuously on one side, while running the Wi-Fi website, 4G texting, and clock updates on the other — so opening the website on your phone never slows down theft detection.
-- **Built-in Wi-Fi and storage:** It already has Wi-Fi for phones and built-in memory to save the entire website, customer list, and theft history without needing extra add-on shields or SD cards.
-- **Extra connection ports:** It can talk cleanly to both the wireless radio and the 4G modem at the same time while still leaving USB free for setup.
-
-#### Q7. Why add the external ADS1115 measurement chip instead of plugging sensors straight into the ESP32?
-- **Much steadier and clearer readings:** The ESP32's built-in reader is noisy and less exact, making small `0.50 A` theft gaps harder to measure accurately. The **ADS1115** chip gives sharp, reliable, steady numbers.
-- **Easy growth:** Four ADS1115 chips share the same two wire paths, letting Master grow effortlessly from **4 houses up to 16 houses**.
-
-#### Q8. Why use clip-on SCT-013 clamps instead of cut-and-splice current sensors like the ACS712?
-- **Safe without cutting wires:** A board sensor like `ACS712` requires cutting live `220V` wires and sending full house power directly through the circuit board. **SCT-013 clamps** snap gently around the outside of an insulated wire like a clothespin — keeping dangerous `220V` mains completely separated from the measuring board.
-- **Handles heavy home loads:** Safely measures `30 A`, `50 A`, or `100 A` house lines without overheating.
-
-#### Q9. Why use a 4G LTE modem instead of older, cheaper 2G text modules like the `SIM800L`?
-Many mobile networks have already shut down or phased out old **`2G` and `3G` signals** (which `SIM800L` needs). Using a **`4G LTE`** modem guarantees reliable, modern SMS delivery with an ordinary prepaid SIM card.
-
-#### Q10. Why add a separate Real-Time Clock with a coin battery when the unit already has Wi-Fi and 4G?
-Because **GridGuard works completely offline outdoors** and doesn't rely on an internet clock. The coin-battery watch chip keeps the exact date and time for years — even through blackouts — so exported Excel reports always show accurate proof of when theft happened.
-
-#### Q11. How do the boxes survive rain, outdoor heat, and electrical surges safely?
-- **Sealed rainproof boxes:** Both Master and Slave units sit inside sealed plastic weatherproof enclosures with clean external sensor plugs.
-- **Safe power conversion & fuses:** Master uses a sturdy **`5V 4A`** power supply (strong enough for 4G texting bursts without restarting) and each Slave uses a compact **`5V`** power module, each protected by fuses.
-
----
-
-### C. Wireless Communication, Alerts & Security
-
-#### Q12. Why use 433 MHz wireless radio (`HC-12` or `LoRa SX1278`) between the Pole and Houses instead of Wi-Fi, Bluetooth, or SIM cards in every Slave box?
-- **Cannot be turned off by the homeowner:** Customers cannot stop monitoring by unplugging their home Wi-Fi router.
-- **Zero monthly cost per house:** Only the **Master box at the pole** needs one SIM card; all Slave boxes talk to Master for free over `433 MHz` radio (supporting either `HC-12` or `LoRa SX1278`, auto-detected at boot).
-- **Stronger outdoor reach:** `433 MHz` reaches up to **~500 m** outdoors (`HC-12`) — or even longer/more noise-immune links with `LoRa SX1278` — and passes through concrete walls and metal boxes far better than home Wi-Fi or Bluetooth.
-
-#### Q13. Can a clever person hack, fake, or copy-and-replay the 433 MHz wireless signal from their house?
-**No — every radio check-in has two locks, plus a backup trap:**
-1. **Secret password stamp:** Every message between Master and Slave carries a hidden security stamp made with a shared secret key. Any fake message without that key is ignored immediately.
-2. **One-time check number:** Master sends a fresh, changing number with every question (starting from a random number each boot), so recording yesterday's `"Normal"` answer and replaying it later gets rejected right away.
-3. **Jamming trap:** Even if someone tries to block radio signals completely with interference while electricity (`> 0.30 A`) is still flowing on the pole wire, Master marks **`TAMPER ALERT`** automatically.
-
-#### Q14. Won't multiple Slave boxes talk at the same time on the same radio channel and scramble each other?
-**No — Master runs a strict roll call:** Slaves **never speak unless spoken to**. Master calls **one house ID at a time** (with a short pause between houses) and only that single Slave replies. Because only one box speaks at any instant, signals never clash even with 16 houses.
-
-#### Q15. How do you stop text-alert spamming (draining SIM load) and keep neighbors out of the Master's Wi-Fi dashboard?
-- **No SMS flooding:** Once a theft text goes out for a house, GridGuard waits through a cooldown timer (**`5 minutes` default**) before sending another text for that same line, and groups alerts neatly when cellular signal drops and comes back.
-- **Locked-down Wi-Fi portal:** Under **Access Security**, outdoor Master units keep Wi-Fi **OFF by default** until a lineman presses the button inside the locked pole cabinet (or sends an authorized **SMS Wake PIN**). Wrong logins lock out for 5 minutes after 5 failed tries, only 1 device can sign in at a time, and you can hide the Wi-Fi name from nearby phones and change passwords anytime.
-
----
-
-### D. Reliability, Expansion & Field Maintenance
-
-#### Q16. What happens if power completely goes out at the street pole? Are saved names, passwords, and theft history erased?
-**No:** Everything important (customer list, alert limits, passwords, and saved theft history) is stored in **permanent built-in memory (like a flash drive inside the chip)** so nothing is lost during blackouts, while the coin battery keeps the clock running accurately.
-
-#### Q17. Can one pole handle more than 4 houses, and can field staff check it without bringing a laptop?
-- **Easy growth:** Master covers 4 houses by default, and adding up to **3 Expansion Add-Ons** scales smoothly to **8, 12, or 16 houses per pole** — detected automatically.
-- **Phone-friendly maintenance:** Any lineman can use a phone on **`http://mngt-gridguard.com`** to check live Amps, run **`Check Hardware`**, calibrate readings (**`Cal`**), sync the clock (**`Sync Clock to Device`**), test 4G texting (**`Send Test Text`**), and export Excel reports (**`Export Excel`**) right on-site.
-
----
-
-### E. Real-World Deployment, Limits & Future Upgrades
-
-#### Q18. Why doesn't GridGuard automatically cut off power to a thief's house the moment theft is detected?
-**By design, automatic remote cutoffs carry serious safety, medical, and legal risks** — accidentally cutting electricity to a home using medical equipment during a brief glitch or before physical inspection puts the utility at risk. GridGuard focuses on **reliable detection, dated proof logs, and instant text alerts** so trained linemen can inspect and take legal action safely on-site. *(If a utility ever wants auto-cutoff later, a relay switch can be added easily.)*
-
-#### Q19. Why use GridGuard instead of replacing every household's meter with a pricey commercial smart meter?
-Replacing every electric meter in an entire town is costly — and even smart meters inside houses **still miss illegal jumper wires tapped *before* the meter** unless the pole line is watched too. GridGuard works **right alongside existing analog or digital electric meters** at a much lower price per house, with zero monthly internet bills per home.
-
-#### Q20. What are the system's current limitations, and what upgrades do you recommend for future researchers?
-- **Current Limits:**
-  - Built for **regular home `220V` single-line power** (4 to 16 houses per pole).
-  - Needs **4G mobile signal** at the pole to send text alerts (though the buzzer and local event history still save offline even with zero signal).
-  - Watches the flow of electricity (**Amps**) to catch tapping — it complements rather than replaces the electric company's official kWh billing meter.
-- **Future Upgrades:** Add a **rechargeable backup battery or small solar panel** to Master so it keeps texting even during full line cuts, build an **online office map dashboard** showing alerts from many poles at once, and expand support to **heavy three-line commercial/factory buildings**.
-
----
-
-### F. Real-World Purpose, Origin & Benefits to Consumers & Community
-
-#### Q21. How did the idea for *"Watt a Theft!" (GridGuard)* come about, and what real-world problem sparked it?
+#### Q1. How did the idea for *"Watt a Theft!" (GridGuard)* come about, and what real-world problem sparked it?
 **It came directly from a widespread, hard-to-catch neighborhood problem:**
 - **Hidden jumpers go unnoticed for months:** Illegal taps are often hidden inside ceilings, behind walls, or only connected late at night — making manual visual inspection slow, risky, and reactive.
 - **Delayed discovery without hard proof:** Electric utilities and cooperatives normally notice non-technical losses only months later on monthly feeder audits, with no exact timestamped evidence of which line was tapped or when.
 - **Automated pole-level watchdog:** Instead of waiting for complaints or blind house checks, GridGuard continuously compares pole output vs. meter input 24/7 and automatically texts linemen with exact pole number, time, and missing Amps.
 
-#### Q22. Doesn't an anti-theft system only help the electric company? How does it actually benefit ordinary, honest consumers too?
+#### Q2. Doesn't an anti-theft system only help the electric company? How does it actually benefit ordinary, honest consumers too?
 **Stopping electricity theft directly protects honest paying families in four major ways:**
 1. **Helps reduce shared Systems Loss on monthly bills:** Under utility billing rules (such as the *Systems Loss Charge* in the Philippines under RA 7832 / EPIRA), part of unbilled stolen electricity is legally spread across all paying customers. Catching jumpers helps bring down unfair pass-on charges for honest households.
 2. **Prevents deadly residential electrical fires & electrocution:** Illegal jumpers are usually undersized, un-fused, and poorly taped — overheating wires and causing devastating house fires that put innocent neighboring families in danger.
 3. **Prevents neighborhood brownouts & damaged appliances:** Hidden heavy illegal loads (such as unmetered air conditioners or welding shops) overload street transformers, causing voltage drops, flickering lights, and burnt refrigerator compressors across the whole block.
 4. **Protects honest homeowners from secret neighbor taps:** Continuous pole-vs-meter logs quickly reveal if someone secretly tapped onto an honest customer's drop wire and prove the homeowner's own usage is clean.
 
-#### Q23. How does this system help electric cooperatives, utility linemen, and local communities in daily operations?
+#### Q3. How does this system help electric cooperatives, utility linemen, and local communities in daily operations?
 - **Targeted, safer field dispatch:** Instead of checking 50 houses blindly along a street, linemen get a 4G SMS pinpointing the exact Pole No., Customer/Line, time, and missing Amps.
 - **Fair, objective evidence:** Timestamped Excel/CSV proof logs replace guesswork and "he-said / she-said" disputes during inspections.
 - **Affordable for local electric cooperatives:** One Master unit watches 4 to 16 houses with only ONE SIM card and works alongside existing kWh meters.
 
-#### Q24. What if someone only connects an illegal jumper late at night (for example, 11 PM to 4 AM) and removes it before morning?
-**GridGuard watches 24/7 even when inspectors are asleep:** As soon as a nighttime jumper lasts more than ~10 seconds, Master sends a 4G SMS alert and permanently saves the exact date, time, and missing Amps in flash memory using its coin-battery Real-Time Clock — so even if the wire is removed before sunrise, the utility still has clear proof of recurring nighttime theft.
+#### Q4. Why use GridGuard instead of replacing every household's meter with a pricey commercial smart meter?
+Replacing every electric meter in an entire town is costly — and even smart meters inside houses **still miss illegal jumper wires tapped *before* the meter** unless the pole line is watched too. GridGuard works **right alongside existing analog or digital electric meters** at a much lower price per house, with zero monthly internet bills per home.
 
-#### Q25. How does GridGuard stay fair to honest customers and protect household privacy?
+#### Q5. How does GridGuard stay fair to honest customers and protect household privacy?
 - **Zero privacy intrusion:** GridGuard measures only total current flow (Amps) — no cameras, no microphones, never identifies private appliances, and never touches home Wi-Fi or personal internet.
 - **No harsh automatic cutoffs:** Alerts trained utility personnel to inspect first rather than cutting power blindly to homes with medical equipment or honest wiring faults.
 - **Fair tolerance & outage immunity:** Built-in `0.50 A` allowance, ~10-second surge filtering, and automatic `OFFLINE` blackout recognition shield honest households from false accusations.
+
+---
+
+### B. Core Detection Logic & Electrical Scenarios (`Q6–Q11`)
+
+#### Q6. What if someone plugs in an appliance or taps wire *after* their electric meter (for example, inside their living room)?
+Electricity that already passed through the kWh meter is **already counted on the customer's monthly electric bill**. Electricity theft ("jumper" / illegal tapping) happens when someone taps wires **between the street pole and the billing meter** so power is used without spinning the meter. That stolen bypass is what GridGuard watches continuously.
+
+#### Q7. What happens during sudden power spikes, like when a refrigerator, air conditioner, or water pump turns on? Will that cause a false alarm?
+**No — three smart checks stop appliance startups from causing false alarms:**
+1. **Both sensors see the startup together:** A fridge or motor inside the house pulls the same startup surge through both the Pole wire and the House meter wire, so the *difference* between Pole and House stays almost zero.
+2. **Smooth averaging:** Instead of panicking over one split-second jump, each sensor takes a steady average reading over a brief moment.
+3. **Wait-and-confirm timer (~10 seconds):** Even if one wireless check briefly arrives slightly later during a sudden jump, GridGuard waits to see if missing electricity stays steady for several consecutive checks (~10 seconds) before ringing the buzzer, saving a record, or sending a text alert.
+
+#### Q8. Won't small differences from long wires or sensor tolerance trigger false alarms?
+**No — GridGuard has built-in wiggle room and easy on-screen adjustment:**
+- **Ignores tiny idle hum:** When appliances are turned off, tiny electrical background hum is automatically ignored and treated as `0.00 A`.
+- **Safe allowance (`0.50 A` default):** Minor harmless differences between pole and house stay safely **NORMAL (Green)** until more than `0.50 A` (roughly the power of a big electric fan or small heater) goes missing, and you can adjust this limit per house right from the website.
+- **Easy matching (`Cal`):** A technician can match each sensor against a handheld clamp tester right inside **Customer Meters** without touching code.
+
+#### Q9. What if a homeowner tries to trick the system by flipping off their house breaker or unplugging/breaking the Slave box?
+**GridGuard catches both tricks:**
+- **Installed safely before the house breaker:** The Slave clamp and sealed Slave box sit **right at the electric meter's outgoing wire — strictly before any house breaker — locked away from the homeowner**. So if someone switches off their house breaker, the Slave stays powered on and simply reports `0.00 A` (**NORMAL**).
+- **Caught if unplugged while power flows:** If someone still tries to cut power to, unplug, or break the Slave box, Master checks the Pole wire. If electricity (`> 0.30 A`) is still flowing toward that house while the Slave stops replying, GridGuard sounds a **`TAMPER ALERT`** (Red), logs it, and sends a text alert!
+
+#### Q10. How does GridGuard know the difference between a real brownout/blackout and someone tampering with the Slave box?
+It checks **both sides together**:
+- **Slave silent + Electricity still flowing at the Pole (`> 0.30 A`):** Someone unplugged, cut, or blocked the Slave box while still using power → **`TAMPER ALERT` (Red) + SMS Alert**.
+- **Slave silent + Zero electricity at the Pole (`0.00 A`):** Power to that house truly went out or the electric company disconnected the line → **`OFFLINE` (Gray)** with **no false alarm** and **no wasted text alert**.
+
+#### Q11. What if someone only connects an illegal jumper late at night (for example, 11 PM to 4 AM) and removes it before morning?
+**GridGuard watches 24/7 even when inspectors are asleep:** As soon as a nighttime jumper lasts more than ~10 seconds, Master sends a 4G SMS alert and permanently saves the exact date, time, and missing Amps in flash memory using its coin-battery Real-Time Clock — so even if the wire is removed before sunrise, the utility still has clear proof of recurring nighttime theft.
+
+---
+
+### C. Hardware Architecture & Component Choices (`Q12–Q17`)
+
+#### Q12. Why use an ESP-32S instead of an Arduino Uno or Arduino Nano?
+**An Arduino Uno simply isn't strong enough to do all of GridGuard's jobs at once:**
+- **Two brains working side-by-side:** The ESP-32S handles live electricity watching and wireless check-ins continuously on one side, while running the Wi-Fi website, 4G texting, and clock updates on the other — so opening the website on your phone never slows down theft detection.
+- **Built-in Wi-Fi and storage:** It already has Wi-Fi for phones and built-in memory to save the entire website, customer list, and theft history without needing extra add-on shields or SD cards.
+- **Extra connection ports:** It can talk cleanly to both the wireless radio and the 4G modem at the same time while still leaving USB free for setup.
+
+#### Q13. Why add the external ADS1115 measurement chip instead of plugging sensors straight into the ESP32?
+- **Much steadier and clearer readings:** The ESP32's built-in reader is noisy and less exact, making small `0.50 A` theft gaps harder to measure accurately. The **ADS1115** chip gives sharp, reliable, steady numbers.
+- **Easy growth:** Four ADS1115 chips share the same two wire paths, letting Master grow effortlessly from **4 houses up to 16 houses**.
+
+#### Q14. Why use clip-on SCT-013 clamps instead of cut-and-splice current sensors like the ACS712?
+- **Safe without cutting wires:** A board sensor like `ACS712` requires cutting live `220V` wires and sending full house power directly through the circuit board. **SCT-013 clamps** snap gently around the outside of an insulated wire like a clothespin — keeping dangerous `220V` mains completely separated from the measuring board.
+- **Handles heavy home loads:** Safely measures `30 A`, `50 A`, or `100 A` house lines without overheating.
+
+#### Q15. Why use a 4G LTE modem instead of older, cheaper 2G text modules like the `SIM800L`?
+Many mobile networks have already shut down or phased out old **`2G` and `3G` signals** (which `SIM800L` needs). Using a **`4G LTE`** modem guarantees reliable, modern SMS delivery with an ordinary prepaid SIM card.
+
+#### Q16. Why add a separate Real-Time Clock with a coin battery when the unit already has Wi-Fi and 4G?
+Because **GridGuard works completely offline outdoors** and doesn't rely on an internet clock. The coin-battery watch chip keeps the exact date and time for years — even through blackouts — so exported Excel reports always show accurate proof of when theft happened.
+
+#### Q17. How do the boxes survive rain, outdoor heat, and electrical surges safely?
+- **Sealed rainproof boxes:** Both Master and Slave units sit inside sealed plastic weatherproof enclosures with clean external sensor plugs.
+- **Safe power conversion & fuses:** Master uses a sturdy **`5V 4A`** power supply (strong enough for 4G texting bursts without restarting) and each Slave uses a compact **`5V`** power module, each protected by fuses.
+
+---
+
+### D. Wireless Communication & Security (`Q18–Q21`)
+
+#### Q18. Why use 433 MHz wireless radio (`HC-12` or `LoRa SX1278`) between the Pole and Houses instead of Wi-Fi, Bluetooth, or SIM cards in every Slave box?
+- **Cannot be turned off by the homeowner:** Customers cannot stop monitoring by unplugging their home Wi-Fi router.
+- **Zero monthly cost per house:** Only the **Master box at the pole** needs one SIM card; all Slave boxes talk to Master for free over `433 MHz` radio (supporting either `HC-12` or `LoRa SX1278`, auto-detected at boot).
+- **Stronger outdoor reach:** `433 MHz` reaches up to **~500 m** outdoors (`HC-12`) — or even longer/more noise-immune links with `LoRa SX1278` — and passes through concrete walls and metal boxes far better than home Wi-Fi or Bluetooth.
+
+#### Q19. Won't multiple Slave boxes talk at the same time on the same radio channel and scramble each other?
+**No — Master runs a strict roll call:** Slaves **never speak unless spoken to**. Master calls **one house ID at a time** (with a short pause between houses) and only that single Slave replies. Because only one box speaks at any instant, signals never clash even with 16 houses.
+
+#### Q20. Can a clever person hack, fake, or copy-and-replay the 433 MHz wireless signal from their house?
+**No — every radio check-in has two locks, plus a backup trap:**
+1. **Secret password stamp:** Every message between Master and Slave carries a hidden security stamp made with a shared secret key. Any fake message without that key is ignored immediately.
+2. **One-time check number:** Master sends a fresh, changing number with every question (starting from a random number each boot), so recording yesterday's `"Normal"` answer and replaying it later gets rejected right away.
+3. **Jamming trap:** Even if someone tries to block radio signals completely with interference while electricity (`> 0.30 A`) is still flowing on the pole wire, Master marks **`TAMPER ALERT`** automatically.
+
+#### Q21. How do you stop text-alert spamming (draining SIM load) and keep neighbors out of the Master's Wi-Fi dashboard?
+- **No SMS flooding:** Once a theft text goes out for a house, GridGuard waits through a cooldown timer (**`5 minutes` default**) before sending another text for that same line, and groups alerts neatly when cellular signal drops and comes back.
+- **Locked-down Wi-Fi portal:** Under **Access Security**, outdoor Master units keep Wi-Fi **OFF by default** until a lineman presses the button inside the locked pole cabinet (or sends an authorized **SMS Wake PIN**). Wrong logins lock out for 5 minutes after 5 failed tries, only 1 device can sign in at a time, and you can hide the Wi-Fi name from nearby phones and change passwords anytime.
+
+---
+
+### E. Reliability, Scaling & Field Maintenance (`Q22–Q23`)
+
+#### Q22. What happens if power completely goes out at the street pole? Are saved names, passwords, and theft history erased?
+**No:** Everything important (customer list, alert limits, passwords, and saved theft history) is stored in **permanent built-in memory (like a flash drive inside the chip)** so nothing is lost during blackouts, while the coin battery keeps the clock running accurately.
+
+#### Q23. Can one pole handle more than 4 houses, and can field staff check it without bringing a laptop?
+- **Easy growth:** Master covers 4 houses by default, and adding up to **3 Expansion Add-Ons** scales smoothly to **8, 12, or 16 houses per pole** — detected automatically.
+- **Phone-friendly maintenance:** Any lineman can use a phone on **`http://mngt-gridguard.com`** to check live Amps, run **`Check Hardware`**, calibrate readings (**`Cal`**), sync the clock (**`Sync Clock to Device`**), test 4G texting (**`Send Test Text`**), and export Excel reports (**`Export Excel`**) right on-site.
+
+---
+
+### F. Safety Policy, Limitations & Future Upgrades (`Q24–Q25`)
+
+#### Q24. Why doesn't GridGuard automatically cut off power to a thief's house the moment theft is detected?
+**By design, automatic remote cutoffs carry serious safety, medical, and legal risks** — accidentally cutting electricity to a home using medical equipment during a brief glitch or before physical inspection puts the utility at risk. GridGuard focuses on **reliable detection, dated proof logs, and instant text alerts** so trained linemen can inspect and take legal action safely on-site. *(If a utility ever wants auto-cutoff later, a relay switch can be added easily.)*
+
+#### Q25. What are the system's current limitations, and what upgrades do you recommend for future researchers?
+- **Current Limits:**
+  - Built for **regular home `220V` single-line power** (4 to 16 houses per pole).
+  - Needs **4G mobile signal** at the pole to send text alerts (though the buzzer and local event history still save offline even with zero signal).
+  - Watches the flow of electricity (**Amps**) to catch tapping — it complements rather than replaces the electric company's official kWh billing meter.
+- **Future Upgrades:** Add a **rechargeable backup battery or small solar panel** to Master so it keeps texting even during full line cuts, build an **online office map dashboard** showing alerts from many poles at once, and expand support to **heavy three-line commercial/factory buildings**.
