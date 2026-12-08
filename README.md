@@ -65,7 +65,7 @@ GridGuard does more than catch illegal jumper wires — it also recognizes when 
 | **2. Illegal Tap ("Jumper")** | `5.60 A` leaving pole | `1.18 A` entering house | **THEFT ALERT (Red)** — `4.42 A` is missing before the meter! Buzzer alarms, log saves, and **4G SMS is sent**. |
 | **3. Unplugged / Tampered Box Under Load** | `2.81 A` still flowing | House box stops replying | **TAMPER ALERT (Red)** — Shutting off, unplugging, or blocking the house box while electricity flows won't hide theft! |
 | **4. Real Power Outage / Line Disconnected** | `0.00 A` (no flow) | House box is powered off | **OFFLINE (Gray)** — Marked offline cleanly during a blackout or utility disconnect with **no false alarm** and **no SMS spam**. |
-| **5. Optional Pole Box Door Opened** | Enclosure door switch triggers | — | **SECURITY ALERT** — Logs the exact date/time and sends a **4G SMS alert** when armed. |
+| **5. Master Enclosure Cover Opened** | Optional lid tamper switch (`J_TMP`) triggers | — | **SECURITY ALERT** — Logs the exact date/time and sends a **4G SMS alert** when armed. |
 
 ---
 
@@ -170,7 +170,7 @@ GridGuard uses **three modular units** so outdoor installation stays neat, weath
 
 ![GridGuard Access Security Tab](images/web_portal/web_security.png)
 
-- Toggle between **Always On** (bench demos) and **Button / Timer Auto-Sleep** (field security), update passwords, turn on optional pole-box door alerts, or enable **Remote Wi-Fi On/Off by SMS**.
+- Toggle between **Always On** (bench demos) and **Button / Timer Auto-Sleep** (field security), update passwords, turn on optional Master enclosure cover alerts, or enable **Remote Wi-Fi On/Off by SMS**.
 
 ---
 

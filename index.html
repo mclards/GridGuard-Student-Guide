@@ -115,7 +115,7 @@
             <span class="visited-mark" data-visit-badge="sec-3"></span>
           </div>
           <h3>5 Detection Scenarios</h3>
-          <p>Trace Normal, Theft, Tamper, Outage, and Pole Door logic on Master's decision tree.</p>
+          <p>Trace Normal, Theft, Tamper, Outage, and Master Cover logic on Master's decision tree.</p>
         </a>
 
         <a class="home-card js-nav-link" href="#units" data-view="sec-4">
@@ -517,7 +517,7 @@
             <g class="dt-node" data-dt="boxTamper">
               <rect x="672" y="54" width="138" height="74" rx="9" fill="#78350f" stroke="#fbbf24" stroke-width="1.8" />
               <text x="741" y="79" text-anchor="middle" fill="#fef3c7" font-size="10" font-weight="800">Parallel Check:</text>
-              <text x="741" y="96" text-anchor="middle" fill="#fde68a" font-size="9.5">Pole Door Opened</text>
+              <text x="741" y="96" text-anchor="middle" fill="#fde68a" font-size="9.5">Master Cover Open</text>
               <text x="741" y="114" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="800">5. SECURITY ALERT</text>
             </g>
           </svg>
@@ -559,9 +559,9 @@
 
         <article class="scenario-card sc-warn" data-hover-dt="boxTamper">
           <span class="pill pill-warn">5. SECURITY</span>
-          <h3>Pole Door Opened</h3>
-          <div class="sc-metrics"><span>Door: OPEN</span><span>Armed: YES</span></div>
-          <p>Enclosure lid switch logs the event and texts a 4G security alert immediately.</p>
+          <h3>Master Cover Opened</h3>
+          <div class="sc-metrics"><span>Cover: OPEN</span><span>Armed: YES</span></div>
+          <p>Optional enclosure lid switch (<code>J_TMP</code>) logs the event and texts a 4G alert if someone opens the Master box cover.</p>
           <button type="button" class="btn btn-primary btn-sm js-load-portal" data-portal="boxTamper">Trigger in Portal →</button>
         </article>
       </div>
@@ -741,7 +741,7 @@
           <button type="button" class="tbtn tbtn-red js-portal-sc" data-sc="theft">Theft</button>
           <button type="button" class="tbtn tbtn-red js-portal-sc" data-sc="tamper">Tamper</button>
           <button type="button" class="tbtn js-portal-sc" data-sc="offline">Outage</button>
-          <button type="button" class="tbtn tbtn-red js-portal-sc" data-sc="boxTamper">Door Open</button>
+          <button type="button" class="tbtn tbtn-red js-portal-sc" data-sc="boxTamper">Cover Open</button>
         </div>
         <div class="toolbar-group">
           <button id="btnPortalExp" type="button" class="tbtn">Boards: 1/4</button>

@@ -319,7 +319,7 @@
       ST.tamperActive = true;
       ST.cfg.enclosureTamperEnabled = true;
       ST.gsmPending = 1;
-      pushLog("BOX_TAMPER", "POLE-01", "Pole Cabinet", 0, 0, 0, "Pole enclosure door switch triggered while armed");
+      pushLog("BOX_TAMPER", "POLE-01", "Master Enclosure", 0, 0, 0, "Master enclosure cover switch triggered while armed");
     }
     saveState(ST);
     notifyParent();
