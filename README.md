@@ -148,12 +148,13 @@ GridGuard uses **three modular units** so outdoor installation stays neat, weath
 
 ---
 
-### Settings Tab — Hardware Auto-Check, Alert Number & Clock Sync
+### Settings Tab — Hardware Auto-Check, Alert Number, Clock Sync & Wireless OTA Updates
 
 ![GridGuard Settings Tab](images/web_portal/web_settings.png)
 
 - Click **`Check Hardware`** to verify how many sensor banks (Master + stacked add-ons) are connected.
 - Set your **Pole No.**, enter the **Alert Mobile Number**, test cellular texting with **`Send Test Text`**, and tap **`Sync Clock to Device`** to copy your phone/laptop's time straight to Master.
+- Use **Wireless Firmware Updates (OTA)** at the bottom of Settings to update **Master** directly over Wi-Fi (`firmware.bin` / `littlefs.bin`, password-protected) or wake a sealed **House Slave** via signed **433 MHz RF-Wake** to open a temporary 5-minute Wi-Fi OTA hotspot with a one-time password (turns Wi-Fi back OFF automatically when finished).
 
 ---
 
@@ -320,7 +321,7 @@ Because **GridGuard works completely offline outdoors** and doesn't rely on an i
 
 #### Q23. Can one pole handle more than 4 houses, and how do field technicians maintain it without false cover-open alarms?
 - **Easy growth:** Master covers 4 houses by default, and adding up to **3 Expansion Add-Ons** scales smoothly to **8, 12, or 16 houses per pole** — detected automatically.
-- **Phone-friendly maintenance & Timed Service Mode:** Any lineman can use a phone on **`http://mngt-gridguard.com`** to check live Amps, run **`Check Hardware`**, calibrate readings (**`Cal`**), sync the clock (**`Sync Clock to Device`**), test 4G texting (**`Send Test Text`**), export Excel reports (**`Export Excel`**), and activate **Timed Service Mode** (30 min default via portal or `SERVICE ON <PIN>` SMS) so opening the Master cover during maintenance pauses cover-open buzzer/SMS while theft detection stays active, and automatically re-arms 10 seconds after the cover closes or when the timer expires.
+- **Phone-friendly maintenance, Timed Service Mode & Wireless OTA:** Any lineman can use a phone on **`http://mngt-gridguard.com`** to check live Amps, run **`Check Hardware`**, calibrate readings (**`Cal`**), sync the clock (**`Sync Clock to Device`**), test 4G texting (**`Send Test Text`**), export Excel reports (**`Export Excel`**), activate **Timed Service Mode** (30 min default via portal or `SERVICE ON <PIN>` SMS, auto-rearms 10s after cover closes), and perform **Wireless OTA Firmware Updates** on both Master (direct Wi-Fi OTA) and sealed House Slaves (433 MHz HMAC-triggered temporary Wi-Fi OTA with one-time password).
 
 ---
 

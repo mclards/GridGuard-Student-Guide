@@ -53,8 +53,12 @@
       serviceModeClosedSinceMs: 0,
       gsmPending: 0,
       activeScenario: "default",
+      fwVersion: "2.2.0",
+      otaPartition: "app0",
       calJobId: 0,
       calJob: { jobId: 0, state: "idle", meterNumber: "", newCal: 0, vrms: 0, error: "" },
+      slaveOtaJobId: 0,
+      slaveOtaJob: { jobId: 0, state: "idle", meterNumber: "", apSsid: "", apPass: "", otaUrl: "http://192.168.4.1", slaveFw: "2.2.0", windowMin: 5, error: "" },
       cfg: {
         poleId: "POLE-01",
         poleSimNumber: "+639175550101",
@@ -531,6 +535,9 @@
       const chips = chipCount(ST.hwChipMask);
       return makeResponse(200, {
         poleId: ST.cfg.poleId,
+        fwVersion: ST.fwVersion || "2.2.0",
+        otaPartition: ST.otaPartition || "app0",
+        freeSketchSpace: 1310720,
         uptimeSec: Math.floor((Date.now() - START_MS) / 1000),
         timestamp: nowStr(),
         rtcReady: true,
@@ -723,6 +730,58 @@
       return makeResponse(200, ST.calJob);
     }
 
+    if (path === "/api/ota/info" && method === "GET") {
+      return makeResponse(200, {
+        poleId: ST.cfg.poleId,
+        fwVersion: ST.fwVersion || "2.2.0",
+        otaPartition: ST.otaPartition || "app0",
+        freeSketchSpace: 1310720,
+        sketchSize: 1068000,
+        rfType: ST.rfType
+      });
+    }
+
+    if (path === "/api/ota/slave-wake" && method === "POST") {
+      const pwd = headers["X-Admin-Password"] || headers["x-admin-password"] || body.currentPassword || "";
+      if (pwd !== ST.cfg.adminPass) {
+        return makeResponse(403, { error: "Invalid current login password (demo default: " + ST.cfg.adminPass + ")." });
+      }
+      const meter = String(body.meterNumber || "").trim();
+      const winMin = Math.max(3, Math.min(15, Number(body.windowMin || 5)));
+      const cust = ST.customers.find(function (x) { return x.meterNumber === meter; });
+      if (!cust) return makeResponse(404, { error: "Customer meter not found." });
+      const prof = ST.profiles[meter] || { online: true };
+      ST.slaveOtaJobId = Number(ST.slaveOtaJobId || 0) + 1;
+      if (!prof.online) {
+        ST.slaveOtaJob = {
+          jobId: ST.slaveOtaJobId,
+          state: "timeout",
+          meterNumber: meter,
+          error: "No 433 MHz reply from " + meter + ". Ensure Slave is powered ON and within RF range."
+        };
+      } else {
+        const pin = String(Math.floor(10000000 + Math.random() * 90000000));
+        ST.slaveOtaJob = {
+          jobId: ST.slaveOtaJobId,
+          state: "ok",
+          meterNumber: meter,
+          apSsid: ("GridGuard-OTA-" + meter).slice(0, 32),
+          apPass: pin,
+          otaUrl: "http://192.168.4.1",
+          slaveFw: ST.fwVersion || "2.2.0",
+          windowMin: winMin,
+          error: ""
+        };
+        pushLog("SLAVE_OTA_WAKE", meter, ST.cfg.adminUser, 0, 0, 0, "Sent 433 MHz OTA Wi-Fi wake to " + meter + " (" + winMin + " min)");
+      }
+      saveState(ST);
+      return makeResponse(202, { ok: true, pending: true, jobId: ST.slaveOtaJobId });
+    }
+
+    if (path === "/api/ota/slave-status" && method === "GET") {
+      return makeResponse(200, ST.slaveOtaJob || { state: "idle" });
+    }
+
     if (path === "/api/logs") {
       if (method === "GET") return makeResponse(200, ST.logs.slice(-80).reverse());
       if (method === "DELETE") {
@@ -826,6 +885,35 @@
     }
 
     return makeResponse(404, { error: "Endpoint not mocked: " + path });
+  };
+
+  window.__ggMockOtaUpload = function (url, file, password, onProgress) {
+    return new Promise(function (resolve, reject) {
+      if (password !== ST.cfg.adminPass) {
+        reject(new Error("Invalid current login password (demo default: " + ST.cfg.adminPass + ")."));
+        return;
+      }
+      if (!file || !String(file.name || "").toLowerCase().endsWith(".bin")) {
+        reject(new Error("Select a valid .bin image file."));
+        return;
+      }
+      const target = String(url || "").indexOf("littlefs") >= 0 ? "littlefs" : "firmware";
+      let pct = 18;
+      if (onProgress) onProgress(pct);
+      const timer = setInterval(function () {
+        pct = Math.min(100, pct + 28);
+        if (onProgress) onProgress(pct);
+        if (pct >= 100) {
+          clearInterval(timer);
+          if (target === "firmware") {
+            ST.otaPartition = (ST.otaPartition === "app1") ? "app0" : "app1";
+          }
+          pushLog("OTA_UPDATE", ST.cfg.adminUser, ST.cfg.adminUser, 0, 0, 0, "Master " + target + " updated via Web OTA (" + (file.size || 0) + " bytes, Sandbox)");
+          saveState(ST);
+          resolve({ ok: true, rebooting: true, target: target, bytes: file.size || 0, sandboxMode: true });
+        }
+      }, 220);
+    });
   };
 
   window.addEventListener("DOMContentLoaded", function () {

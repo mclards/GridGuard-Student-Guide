@@ -11,6 +11,7 @@
 <div class="rail-diag">
 <div class="diag-heading">System Status</div>
 <div class="diag-row"><span class="diag-label">Pole No.:</span><span class="diag-val" id="hdrPoleId">POLE-01</span></div>
+<div class="diag-row"><span class="diag-label">Firmware:</span><span class="diag-val" id="hdrFwVer">v2.2.0</span></div>
 <div class="diag-row"><span class="diag-label" id="lblGsm">CELLULAR</span><span id="pillGsm" class="sig-pill sig-warn"><span class="sig-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sig-txt">Starting...</span></span></div>
 <div class="diag-time" id="hdrTimestamp">--</div>
 <button id="btnLogout" class="btn-rail btn-rail-btm js-logout" type="button">Sign Out</button>
@@ -70,6 +71,21 @@
 </div>
 <div class="form-actions"><button type="submit" class="btn btn-primary">Save Settings</button></div>
 </form>
+<div class="settings-section ota-section">
+<div class="settings-title"><span>Wireless Firmware Updates (OTA)</span><span id="otaVerPill" class="tag tag-muted">v2.2.0</span></div>
+<div class="ota-cards">
+<div class="ota-card">
+<div class="ota-card-head"><strong>Master Unit (Pole Receiver)</strong><span class="muted">Direct Wi-Fi OTA</span></div>
+<p class="ota-card-desc">Upload <code>firmware.bin</code> or <code>littlefs.bin</code> directly over Master Wi-Fi without climbing the pole or plugging in USB.</p>
+<button id="btnOpenMasterOta" class="btn btn-primary btn-sm" type="button">Update Master Unit</button>
+</div>
+<div class="ota-card">
+<div class="ota-card-head"><strong>House Slave Unit (Meter Box)</strong><span class="muted">433 MHz RF-Wake</span></div>
+<p class="ota-card-desc">Send an encrypted 433 MHz wake command so a Slave opens a temporary 5-minute Wi-Fi OTA page with a one-time password.</p>
+<button id="btnOpenSlaveOta" class="btn btn-secondary btn-sm" type="button">Update House Slave</button>
+</div>
+</div>
+</div>
 </section>
 <section id="tab-logs" class="tab-panel">
 <div class="panel">
@@ -227,6 +243,56 @@
 <label class="field"><span>Current Login Password</span><input type="password" id="clearLogPass" autocomplete="new-password" placeholder="Enter login password to confirm" required/></label>
 <div id="clearLogStatus" class="cal-status hidden"></div>
 <div class="modal-actions"><button type="button" class="btn btn-secondary btn-sm" data-close-modal="clearLogsModal">Cancel</button><button type="submit" class="btn btn-danger btn-sm">Clear Log</button></div>
+</form></div>
+</div>
+</div>
+<div id="masterOtaModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="masterOtaTitle">
+<div class="panel modal-card">
+<div class="panel-head"><h2 id="masterOtaTitle">Update Master Unit (OTA)</h2><button type="button" class="modal-close" data-close-modal="masterOtaModal" aria-label="Close">&times;</button></div>
+<div class="panel-body"><form id="masterOtaForm" autocomplete="off">
+<div class="cal-live">
+<div class="cal-stat"><span>Current FW</span><strong id="mOtaFw">v2.2.0</strong><small>Receiver</small></div>
+<div class="cal-stat"><span>Active Slot</span><strong id="mOtaSlot">app0</strong><small>Dual-OTA</small></div>
+<div class="cal-stat"><span>Free Space</span><strong id="mOtaFree">--</strong><small>Max Image</small></div>
+</div>
+<div class="field"><span>What to Update</span>
+<div class="ota-seg" role="radiogroup">
+<label class="ota-seg-opt"><input type="radio" name="otaTarget" value="firmware" checked/><span>Master Firmware (firmware.bin)</span></label>
+<label class="ota-seg-opt"><input type="radio" name="otaTarget" value="littlefs"/><span>Web Portal UI (littlefs.bin)</span></label>
+</div>
+</div>
+<div id="mOtaHint" class="ota-note">Safe dual-slot update: keeps all customers, settings, passwords, and event logs untouched. Master reboots automatically when finished.</div>
+<div id="mOtaFsWarn" class="ota-note is-warn hidden"><span>Uploading <code>littlefs.bin</code> replaces portal files and saved logs. Export logs first:</span><button type="button" id="btnOtaBackupLogs" class="btn btn-secondary btn-sm">Backup Excel</button></div>
+<label class="field"><span>Select Binary File (.bin)</span>
+<input type="file" id="mOtaFile" accept=".bin" required/>
+<small class="muted" id="mOtaFileMeta">Expected: .pio/build/receiver/firmware.bin</small>
+</label>
+<label class="field"><span>Current Login Password</span><input type="password" id="mOtaPass" autocomplete="new-password" placeholder="Enter login password to authorize update" required/></label>
+<div id="mOtaProgWrap" class="ota-prog-wrap hidden"><div class="ota-prog-track"><div id="mOtaProgBar" class="ota-prog-bar"></div></div><div id="mOtaProgTxt" class="ota-prog-txt">0%</div></div>
+<div id="mOtaStatus" class="cal-status hidden"></div>
+<div class="modal-actions"><button type="button" class="btn btn-secondary btn-sm" data-close-modal="masterOtaModal">Cancel</button><button type="submit" id="btnStartMasterOta" class="btn btn-primary btn-sm">Upload &amp; Install</button></div>
+</form></div>
+</div>
+</div>
+<div id="slaveOtaModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="slaveOtaTitle">
+<div class="panel modal-card">
+<div class="panel-head"><h2 id="slaveOtaTitle">Update House Slave (Wireless)</h2><button type="button" class="modal-close" data-close-modal="slaveOtaModal" aria-label="Close">&times;</button></div>
+<div class="panel-body"><form id="slaveOtaForm" autocomplete="off">
+<p class="hw-note">Master sends a signed 433 MHz wake command so the chosen Slave opens a temporary, password-protected Wi-Fi OTA hotspot for a few minutes.</p>
+<div class="form-grid-2">
+<label class="field"><span>Target Customer Meter</span><select id="sOtaMeter" required></select></label>
+<label class="field"><span>Wi-Fi Auto-Off Window</span><select id="sOtaWin"><option value="5" selected>5 min (Recommended)</option><option value="10">10 min</option><option value="15">15 min</option></select></label>
+</div>
+<label class="field"><span>Current Login Password</span><input type="password" id="sOtaPass" autocomplete="new-password" placeholder="Enter login password to authorize wake" required/></label>
+<div id="sOtaStatus" class="cal-status hidden"></div>
+<div id="sOtaCreds" class="ota-creds hidden">
+<div class="ota-cred-head"><strong>Slave OTA Hotspot Ready</strong><span id="sOtaFwTag" class="tag tag-ok">v2.2.0</span></div>
+<div class="ota-cred-row"><div><span>1. Connect to Slave Wi-Fi</span><code id="sOtaSsid">GridGuard-OTA-MTR-0001</code></div><button type="button" class="btn btn-secondary btn-sm js-copy-ota" data-copy-id="sOtaSsid">Copy</button></div>
+<div class="ota-cred-row"><div><span>2. One-Time Wi-Fi Password</span><code id="sOtaPin">00000000</code></div><button type="button" class="btn btn-secondary btn-sm js-copy-ota" data-copy-id="sOtaPin">Copy</button></div>
+<div class="ota-cred-row"><div><span>3. Open OTA Page &amp; Upload</span><code id="sOtaUrl">192.168.4.1</code></div><button type="button" class="btn btn-secondary btn-sm js-copy-ota" data-copy-id="sOtaUrl">Copy</button></div>
+<p class="ota-cred-foot" id="sOtaFoot">Upload .pio/build/transmitter/firmware.bin (takes ~3 seconds). Slave turns Wi-Fi back OFF automatically after updating or when the timer ends.</p>
+</div>
+<div class="modal-actions"><button type="button" class="btn btn-secondary btn-sm" data-close-modal="slaveOtaModal">Close</button><button type="submit" id="btnWakeSlaveOta" class="btn btn-primary btn-sm">Wake Slave OTA Wi-Fi</button></div>
 </form></div>
 </div>
 </div>

@@ -1,6 +1,6 @@
 (function(){
 const $=id=>document.getElementById(id),val=id=>$(id).value,setVal=(id,v)=>{$(id).value=v},on=(id,ev,fn)=>$(id).addEventListener(ev,fn),toastEl=$("globalToast");
-let cachedCustomers=[],lastTelemetry=[],maxChannels=16,adsChipMask=0,biasOkMask=0,installedCtMask=15,ctMaskDirty=false,showAbsentChips=false,lastCapSig="",confirmResolver=null,svcModeActive=false;
+let cachedCustomers=[],lastTelemetry=[],maxChannels=16,adsChipMask=0,biasOkMask=0,installedCtMask=15,ctMaskDirty=false,showAbsentChips=false,lastCapSig="",confirmResolver=null,svcModeActive=false,lastFwVersion="2.2.0",lastOtaPartition="app0",lastFreeSketch=0;
 
 function showToast(msg,isError){
 toastEl.textContent=msg;
@@ -32,17 +32,17 @@ return api(url,{method:method||"POST",headers:{"Content-Type":"application/json"
 
 function normPhone(raw){const t=raw.trim();return /^09\d{9}$/.test(t)?t.replace(/^0/,"+63"):t}
 function popcount(m){let c=0;for(let i=0;i<maxChannels;i++)if(m&(1<<i))c++;return c}
-const EVENT_MAP={OK:"NORMAL",CLEARED:"RESOLVED",THEFT:"THEFT ALERT",OFFLINE_TAMPER:"TAMPER ALERT",OFFLINE:"OFFLINE",DISABLED:"PAUSED",LOGIN_OK:"SIGNED IN",AUTH_FAIL:"FAILED LOGIN",AUTH_LOCKOUT:"LOGIN LOCKED",SECURITY_CHANGE:"SECURITY UPDATED",HOTLINE_CHANGE:"NUMBER CHANGED",LOG_CLEARED:"LOGS CLEARED",AP_WAKE_SMS:"WI-FI ON (TEXT)",AP_WAKE_BTN:"WI-FI ON (BTN)",AP_SLEEP:"WI-FI OFF",FACTORY_RESET:"FACTORY RESET",RESET_BLOCKED:"RESET BLOCKED",BOX_TAMPER:"BOX OPENED",SERVICE_START:"SERVICE START",SERVICE_END:"SERVICE END",METER_DISABLED:"METER PAUSED",METER_DELETED:"METER REMOVED",TEST_SMS:"TEST TEXT"};
+const EVENT_MAP={OK:"NORMAL",CLEARED:"RESOLVED",THEFT:"THEFT ALERT",OFFLINE_TAMPER:"TAMPER ALERT",OFFLINE:"OFFLINE",DISABLED:"PAUSED",LOGIN_OK:"SIGNED IN",AUTH_FAIL:"FAILED LOGIN",AUTH_LOCKOUT:"LOGIN LOCKED",SECURITY_CHANGE:"SECURITY UPDATED",HOTLINE_CHANGE:"NUMBER CHANGED",LOG_CLEARED:"LOGS CLEARED",AP_WAKE_SMS:"WI-FI ON (TEXT)",AP_WAKE_BTN:"WI-FI ON (BTN)",AP_SLEEP:"WI-FI OFF",FACTORY_RESET:"FACTORY RESET",RESET_BLOCKED:"RESET BLOCKED",BOX_TAMPER:"BOX OPENED",SERVICE_START:"SERVICE START",SERVICE_END:"SERVICE END",OTA_UPDATE:"FW UPDATED",SLAVE_OTA_WAKE:"SLAVE OTA",METER_DISABLED:"METER PAUSED",METER_DELETED:"METER REMOVED",TEST_SMS:"TEST TEXT"};
 function stateTag(st){
 const lbl=esc(EVENT_MAP[st]||String(st||"").replace(/_/g," "));
-if(["OK","CLEARED","LOGIN_OK","AP_WAKE_SMS","AP_WAKE_BTN","SERVICE_END"].indexOf(st)>=0)return'<span class="tag tag-ok">'+lbl+"</span>";
+if(["OK","CLEARED","LOGIN_OK","AP_WAKE_SMS","AP_WAKE_BTN","SERVICE_END","OTA_UPDATE"].indexOf(st)>=0)return'<span class="tag tag-ok">'+lbl+"</span>";
 if(["THEFT","OFFLINE_TAMPER","AUTH_LOCKOUT","BOX_TAMPER","RESET_BLOCKED"].indexOf(st)>=0)return'<span class="tag tag-err">'+lbl+"</span>";
-if(["OFFLINE","AUTH_FAIL","HOTLINE_CHANGE","LOG_CLEARED","FACTORY_RESET","METER_DISABLED","METER_DELETED","AP_SLEEP","SERVICE_START"].indexOf(st)>=0)return'<span class="tag tag-warn">'+lbl+"</span>";
+if(["OFFLINE","AUTH_FAIL","HOTLINE_CHANGE","LOG_CLEARED","FACTORY_RESET","METER_DISABLED","METER_DELETED","AP_SLEEP","SERVICE_START","SLAVE_OTA_WAKE"].indexOf(st)>=0)return'<span class="tag tag-warn">'+lbl+"</span>";
 return'<span class="tag tag-muted">'+lbl+"</span>";
 }
 function rowCls(st){
 if(["THEFT","OFFLINE_TAMPER","AUTH_LOCKOUT","BOX_TAMPER","RESET_BLOCKED"].indexOf(st)>=0)return' class="row-alert"';
-if(["OFFLINE","AUTH_FAIL","HOTLINE_CHANGE","LOG_CLEARED","FACTORY_RESET","METER_DISABLED","METER_DELETED","SERVICE_START"].indexOf(st)>=0)return' class="row-warn"';
+if(["OFFLINE","AUTH_FAIL","HOTLINE_CHANGE","LOG_CLEARED","FACTORY_RESET","METER_DISABLED","METER_DELETED","SERVICE_START","SLAVE_OTA_WAKE"].indexOf(st)>=0)return' class="row-warn"';
 return"";
 }
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
@@ -128,6 +128,11 @@ maxChannels=Number(s.maxChannels||16);adsChipMask=Number(s.adsChipMask||0);biasO
 if(!ctMaskDirty&&s.installedCtMask!==undefined)installedCtMask=Number(s.installedCtMask);
 syncChannelSelect();renderAdcMatrix();
 $("hdrPoleId").textContent=s.poleId||"POLE-01";
+if(s.fwVersion)lastFwVersion=String(s.fwVersion);
+if(s.otaPartition)lastOtaPartition=String(s.otaPartition);
+if(s.freeSketchSpace)lastFreeSketch=Number(s.freeSketchSpace||0);
+if($("hdrFwVer"))$("hdrFwVer").textContent="v"+lastFwVersion;
+if($("otaVerPill"))$("otaVerPill").textContent="v"+lastFwVersion+" | "+lastOtaPartition;
 $("hdrTimestamp").textContent=(s.timestamp||"--")+(s.rtcReady?" (Clock Synced)":" (Clock Not Set)");
 if($("custCapHint"))$("custCapHint").textContent=(s.customers||[]).length+" / "+maxChannels+" slots";
 const pAlarm=$("pillAlarm");
@@ -673,6 +678,175 @@ on("btnSyncCts","click",()=>doRescan(true));
 on("btnSyncRtc","click",async()=>{try{const res=await postJson("/api/rtc/sync",{epoch:Math.floor(Date.now()/1000)});showToast("System clock synced: "+res.timestamp,false);refreshStatus()}catch(err){showToast(err.message,true)}});
 on("btnTestSms","click",async()=>{try{await api("/api/gsm/test",{method:"POST"});showToast("Test text queued to the alert mobile number.",false)}catch(err){showToast(err.message,true)}});
 
+function getMasterOtaTarget(){
+const r=document.querySelector('input[name="otaTarget"]:checked');
+return r?r.value:"firmware";
+}
+function syncMasterOtaTargetUi(){
+const isFs=getMasterOtaTarget()==="littlefs";
+if($("mOtaHint"))$("mOtaHint").classList.toggle("hidden",isFs);
+if($("mOtaFsWarn"))$("mOtaFsWarn").classList.toggle("hidden",!isFs);
+const f=$("mOtaFile")&&$("mOtaFile").files&&$("mOtaFile").files[0];
+if($("mOtaFileMeta")){
+$("mOtaFileMeta").textContent=f?(f.name+" ("+Math.max(1,Math.round(f.size/1024))+" KB)"):("Expected: .pio/build/receiver/"+(isFs?"littlefs.bin":"firmware.bin"));
+}
+}
+function syncSlaveOtaSelect(){
+const sel=$("sOtaMeter");if(!sel)return;
+const list=lastTelemetry.length?lastTelemetry:cachedCustomers;
+const prev=sel.value;
+if(!list.length){sel.innerHTML='<option value="">No customer meters registered</option>';return}
+sel.innerHTML=list.map(c=>'<option value="'+esc(c.meterNumber)+'">Line '+(Number(c.ctChannel)+1)+" - "+esc(c.meterNumber)+" ("+esc(c.customerName)+")"+(c.meterOnline===false?" [Offline]":" [Online]")+"</option>").join("");
+if(prev&&list.some(c=>c.meterNumber===prev))sel.value=prev;
+}
+function uploadOtaBinary(url,file,password,onProgress){
+if(typeof window.__ggMockOtaUpload==="function"){
+return window.__ggMockOtaUpload(url,file,password,onProgress);
+}
+return new Promise((resolve,reject)=>{
+const fd=new FormData();
+fd.append("file",file,file.name);
+const xhr=new XMLHttpRequest();
+xhr.open("POST",url,true);
+xhr.setRequestHeader("X-Requested-With","GridGuard");
+xhr.setRequestHeader("X-Admin-Password",password);
+xhr.upload.onprogress=e=>{if(e.lengthComputable&&onProgress)onProgress(Math.round((e.loaded/e.total)*100))};
+xhr.onload=()=>{
+let d={};try{d=JSON.parse(xhr.responseText||"{}")}catch(_){}
+if(xhr.status===401){window.location.replace("./login.html");reject(new Error("Unauthorized"));return}
+if(xhr.status>=200&&xhr.status<300&&d.ok){resolve(d);return}
+if(xhr.status===429&&d.sessionRevoked){showToast(d.error||"Too many failed attempts. Signing out...",true);setTimeout(()=>window.location.replace("./login.html"),700)}
+reject(new Error(d.error||("Update failed ("+xhr.status+")")));
+};
+xhr.onerror=()=>reject(new Error("Connection interrupted during upload."));
+xhr.send(fd);
+});
+}
+async function waitForMasterReconnect(){
+const deadline=Date.now()+28000;
+await new Promise(r=>setTimeout(r,2600));
+while(Date.now()<deadline){
+try{
+const r=await fetch("/api/public/info",{cache:"no-store"});
+if(r.ok){
+setModalMsg("mOtaStatus","Master is back online! Reloading portal...","ok");
+setTimeout(()=>window.location.reload(),700);
+return;
+}
+}catch(_){}
+await new Promise(r=>setTimeout(r,1200));
+}
+setModalMsg("mOtaStatus","Reboot complete. Reconnect to Master Wi-Fi and reload this page.","ok");
+}
+on("btnOpenMasterOta","click",async()=>{
+$("masterOtaForm").reset();
+setModalMsg("mOtaStatus","","");
+if($("mOtaProgWrap"))$("mOtaProgWrap").classList.add("hidden");
+if($("mOtaProgBar"))$("mOtaProgBar").style.width="0%";
+if($("mOtaProgTxt"))$("mOtaProgTxt").textContent="0%";
+if($("btnStartMasterOta"))$("btnStartMasterOta").disabled=false;
+syncMasterOtaTargetUi();
+if($("mOtaFw"))$("mOtaFw").textContent="v"+lastFwVersion;
+if($("mOtaSlot"))$("mOtaSlot").textContent=lastOtaPartition;
+if($("mOtaFree"))$("mOtaFree").textContent=lastFreeSketch?(Math.round(lastFreeSketch/1024)+" KB"):"1280 KB";
+openModal("masterOtaModal");
+try{
+const info=await api("/api/ota/info");
+if(info.fwVersion){lastFwVersion=info.fwVersion;$("mOtaFw").textContent="v"+info.fwVersion}
+if(info.otaPartition){lastOtaPartition=info.otaPartition;$("mOtaSlot").textContent=info.otaPartition}
+if(info.freeSketchSpace){lastFreeSketch=Number(info.freeSketchSpace);$("mOtaFree").textContent=Math.round(lastFreeSketch/1024)+" KB"}
+}catch(_){}
+});
+document.querySelectorAll('input[name="otaTarget"]').forEach(r=>r.addEventListener("change",syncMasterOtaTargetUi));
+on("mOtaFile","change",syncMasterOtaTargetUi);
+on("btnOtaBackupLogs","click",()=>{const b=$("btnExportXlsx");if(b)b.click()});
+on("masterOtaForm","submit",async e=>{
+e.preventDefault();
+setModalMsg("mOtaStatus","","");
+const target=getMasterOtaTarget(),file=$("mOtaFile").files[0],pwd=val("mOtaPass");
+if(!file){setModalMsg("mOtaStatus","Select a .bin file first.","err");return}
+if(!file.name.toLowerCase().endsWith(".bin")){setModalMsg("mOtaStatus","File must end with .bin.","err");return}
+if(!pwd){setModalMsg("mOtaStatus","Enter your current login password.","err");$("mOtaPass").focus();return}
+const lbl=target==="littlefs"?"Web Portal UI (littlefs.bin)":"Master Firmware (firmware.bin)";
+if(!await askConfirm("Install "+lbl+"?","Upload "+file.name+" ("+Math.max(1,Math.round(file.size/1024))+" KB) and reboot Master when complete?",target==="littlefs","Upload & Install"))return;
+const btn=$("btnStartMasterOta");btn.disabled=true;
+$("mOtaProgWrap").classList.remove("hidden");
+$("mOtaProgBar").style.width="0%";$("mOtaProgTxt").textContent="0%";
+setModalMsg("mOtaStatus","Uploading "+file.name+"... Keep power ON until reboot completes.","");
+try{
+const res=await uploadOtaBinary("/api/ota/upload?target="+encodeURIComponent(target),file,pwd,pct=>{
+$("mOtaProgBar").style.width=pct+"%";$("mOtaProgTxt").textContent=pct+"%";
+});
+$("mOtaProgBar").style.width="100%";$("mOtaProgTxt").textContent="100%";
+setModalMsg("mOtaStatus","Update verified! Master is rebooting into the new image...","ok");
+showToast("Master OTA update installed. Rebooting...",false);
+if(!res.sandboxMode)waitForMasterReconnect();
+else{btn.disabled=false;refreshStatus()}
+}catch(err){
+setModalMsg("mOtaStatus",err.message,"err");
+showToast(err.message,true);
+btn.disabled=false;
+}
+});
+on("btnOpenSlaveOta","click",()=>{
+$("slaveOtaForm").reset();
+setModalMsg("sOtaStatus","","");
+if($("sOtaCreds"))$("sOtaCreds").classList.add("hidden");
+if($("btnWakeSlaveOta"))$("btnWakeSlaveOta").disabled=false;
+syncSlaveOtaSelect();
+openModal("slaveOtaModal");
+setTimeout(()=>$("sOtaPass").focus(),40);
+});
+async function pollSlaveOtaStatus(jobId){
+const deadline=Date.now()+7000;
+while(Date.now()<deadline){
+await new Promise(r=>setTimeout(r,260));
+const st=await api("/api/ota/slave-status?id="+encodeURIComponent(jobId));
+if(st.state==="pending")continue;
+if(st.state==="ok")return st;
+throw new Error(st.error||"Slave OTA wake failed.");
+}
+throw new Error("Timed out waiting for Slave 433 MHz reply.");
+}
+on("slaveOtaForm","submit",async e=>{
+e.preventDefault();
+setModalMsg("sOtaStatus","","");
+$("sOtaCreds").classList.add("hidden");
+const meter=val("sOtaMeter"),winMin=Number(val("sOtaWin")||5),pwd=val("sOtaPass");
+if(!meter){setModalMsg("sOtaStatus","Add a customer meter first.","err");return}
+if(!pwd){setModalMsg("sOtaStatus","Enter your current login password.","err");$("sOtaPass").focus();return}
+const btn=$("btnWakeSlaveOta");btn.disabled=true;
+setModalMsg("sOtaStatus","Sending authenticated 433 MHz OTA wake to "+meter+"...","");
+try{
+const res=await api("/api/ota/slave-wake",{method:"POST",headers:{"Content-Type":"application/json","X-Admin-Password":pwd},body:JSON.stringify({meterNumber:meter,windowMin:winMin})});
+const done=res.pending?await pollSlaveOtaStatus(res.jobId):res;
+setModalMsg("sOtaStatus","Slave "+meter+" OTA Wi-Fi is now ON for "+(done.windowMin||winMin)+" minutes!","ok");
+$("sOtaSsid").textContent=done.apSsid||("GridGuard-OTA-"+meter);
+$("sOtaPin").textContent=done.apPass||"";
+$("sOtaUrl").textContent=done.otaUrl||"192.168.4.1";
+$("sOtaFwTag").textContent="v"+(done.slaveFw||"2.2.0");
+$("sOtaFoot").textContent="Upload .pio/build/transmitter/firmware.bin (~3s). "+meter+" automatically turns Wi-Fi back OFF after updating or after "+(done.windowMin||winMin)+" min.";
+$("sOtaCreds").classList.remove("hidden");
+setVal("sOtaPass","");
+showToast("Slave "+meter+" OTA Wi-Fi activated.",false);
+}catch(err){
+setModalMsg("sOtaStatus",err.message,"err");
+showToast(err.message,true);
+}finally{
+btn.disabled=false;
+}
+});
+document.querySelectorAll(".js-copy-ota").forEach(btn=>{
+btn.addEventListener("click",async()=>{
+const el=$(btn.getAttribute("data-copy-id"));if(!el)return;
+const txt=el.textContent.trim();
+try{await navigator.clipboard.writeText(txt)}catch(_){
+const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();
+}
+const orig=btn.textContent;btn.textContent="Copied!";setTimeout(()=>{btn.textContent=orig},1400);
+});
+});
+
 async function loadLogs(){
 try{
 const rows=await api("/api/logs"),tbody=$("logsBody");
@@ -858,6 +1032,7 @@ window.addEventListener("resize",hideTip);
 ["setDur","How many checks in a row must show a problem before raising an alarm (helps prevent false alarms)."],
 ["setMinLoad","Minimum electricity flowing on the pole line needed to suspect tampering when a meter stops replying."],
 ["#settingsForm .settings-section:nth-of-type(3) .settings-title>span","Controls RF communication with customer meters and lets you match the pole's clock to your phone or PC."],
+[".ota-section .settings-title>span","Update Master firmware or wake a sealed House Slave's temporary OTA Wi-Fi over 433 MHz without USB cables."],
 ["setChannel","RF channel (1 to 100) shared by this pole and all its customer meter units."],
 ["setPollInt","Pause time (in milliseconds) between each full round of checking all customers."],
 ["setPollTo","How long to wait for a meter to reply before trying again."],
